@@ -174,7 +174,7 @@ internal sealed class Analyzer(Ipc ipc, Configuration config, ModLibrary library
                 }
 
                 var known = entries.Where(e => e.ModName != null).GroupBy(e => e.ModName!).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
-                var description = $"Capturado de {a.Name} @ {a.World} em {a.Time:dd/MM/yyyy HH:mm} pelo MCDF Snapshot ({title})."
+                var description = $"Capturado de {a.Name} @ {a.World} em {a.Time:dd/MM/yyyy HH:mm} pelo Player Data ({title})."
                     + (known.Count > 0 ? "\n\nArquivos iguais a mods seus: " + string.Join(", ", known) + "." : string.Empty);
 
                 var r = Pmp.Write(path, $"{a.Name} - {title}", description, files, swaps, meta);
@@ -191,7 +191,7 @@ internal sealed class Analyzer(Ipc ipc, Configuration config, ModLibrary library
                 var metaText = r.Meta > 0 ? $" · {r.Meta} ajustes meta" : string.Empty;
                 ReportExport($"{Path.GetFileName(r.Path)} · {r.Files} arquivos · {r.Swaps} trocas{metaText} · {r.Bytes / 1024.0 / 1024.0:0.0} MB"
                              + (installed ? " · enviado ao Penumbra" : string.Empty), false, warnings);
-                Plugin.ChatGui.Print($"[MCDF Snapshot] Mod exportado: {r.Path}");
+                Plugin.ChatGui.Print($"[Player Data] Mod exportado: {r.Path}");
             }
             catch (Exception ex)
             {

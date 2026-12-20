@@ -1,10 +1,10 @@
 <Project Sdk="Dalamud.NET.Sdk">
   <PropertyGroup>
     <!-- Aumente a cada publicação: é assim que o jogo percebe que há atualização. -->
-    <Version>0.4.1.0</Version>
-    <Name>MCDF Snapshot</Name>
+    <Version>0.5.0.0</Version>
+    <Name>Player Data</Name>
     <Punchline>Uso pessoal.</Punchline>
-    <Description>Uso pessoal. Comando: /mcdfsnap.</Description>
+    <Description>Uso pessoal. Comando: /playerdata.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Penumbra.Api" Version="5.19.2" />

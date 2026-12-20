@@ -18,7 +18,8 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
-    private const string CommandName = "/mcdfsnap";
+    private const string CommandName = "/playerdata";
+    private const string ShortCommand = "/pdata";
 
     internal static Fonts Fonts { get; private set; } = null!;
 
@@ -49,7 +50,11 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Abre a janela. \"/mcdfsnap alvo\" salva o MCDF do seu alvo; \"/mcdfsnap analisar\" mostra os mods dele.",
+            HelpMessage = "Abre a janela. \"salvar\" salva o MCDF do seu alvo; \"analisar\" mostra os mods dele.",
+        });
+        CommandManager.AddHandler(ShortCommand, new CommandInfo(OnCommand)
+        {
+            HelpMessage = "Atalho para /playerdata.",
         });
 
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
@@ -67,6 +72,7 @@ public sealed class Plugin : IDalamudPlugin
 
         windowSystem.RemoveAllWindows();
         CommandManager.RemoveHandler(CommandName);
+        CommandManager.RemoveHandler(ShortCommand);
         Fonts.Dispose();
     }
 
@@ -117,15 +123,15 @@ public sealed class Plugin : IDalamudPlugin
             if (TargetManager.Target is IPlayerCharacter target)
                 Analyze(target);
             else
-                ChatGui.PrintError("[MCDF Snapshot] Mire em um jogador primeiro.");
+                ChatGui.PrintError("[Player Data] Mire em um jogador primeiro.");
             return;
         }
-        if (arg is "alvo" or "target" or "t")
+        if (arg is "salvar" or "s" or "alvo" or "target" or "t")
         {
             if (TargetManager.Target is IPlayerCharacter pc)
                 Snapshot(pc);
             else
-                ChatGui.PrintError("[MCDF Snapshot] Mire em um jogador primeiro.");
+                ChatGui.PrintError("[Player Data] Mire em um jogador primeiro.");
             return;
         }
         ToggleMain();

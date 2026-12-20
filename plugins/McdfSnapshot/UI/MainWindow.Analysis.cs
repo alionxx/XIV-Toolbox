@@ -22,7 +22,7 @@ internal sealed partial class MainWindow
             PageHeader("Análise", "De onde vem cada parte do visual de alguém: cabelo, corpo, pele, roupa...");
             if (an.Error.Length > 0) Wrap(an.Error, Theme.Danger);
             Widgets.EmptyState(FontAwesomeIcon.Microscope, "Ninguém analisado ainda",
-                "Clique na lupa ao lado de um jogador na página Jogadores, ou use /mcdfsnap analisar com alguém na mira.");
+                "Clique na lupa ao lado de um jogador na página Jogadores, ou use /playerdata analisar com alguém na mira.");
             return;
         }
 

@@ -31,7 +31,7 @@ internal sealed partial class MainWindow : Window
     private static float S => Theme.Scale;
 
     public MainWindow(Plugin plugin)
-        : base("MCDF Snapshot###McdfSnapshotMain", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
+        : base("Player Data###McdfSnapshotMain", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         this.plugin = plugin;
         cfg = plugin.Configuration;
@@ -277,7 +277,7 @@ internal sealed partial class MainWindow : Window
         float th;
         using (Plugin.Fonts.Heading.Push())
         {
-            dl.AddText(new Vector2(tx, p.Y - 2 * S), Theme.Text.U32(), Widgets.Ellipsize("MCDF SNAPSHOT", textW));
+            dl.AddText(new Vector2(tx, p.Y - 2 * S), Theme.Text.U32(), Widgets.Ellipsize("PLAYER DATA", textW));
             th = ImGui.GetTextLineHeight();
         }
         dl.AddText(new Vector2(tx, p.Y + th - 4 * S), Theme.TextMute.U32(), Widgets.Ellipsize("Visual de quem está perto", textW));
@@ -477,7 +477,7 @@ internal sealed partial class MainWindow : Window
         Widgets.SearchBox("search", ref search, "Buscar por nome, mundo ou tag da FC", searchW);
         SameLineIf(tbw, 8 * S);
         if (Widgets.Button("target", FontAwesomeIcon.Crosshairs, targetLabel, ButtonKind.Primary, 0,
-                target == null ? "Mire em um jogador para usar este botão. Também funciona com /mcdfsnap alvo." : null,
+                target == null ? "Mire em um jogador para usar este botão. Também funciona com /playerdata salvar." : null,
                 disabled: busy || target == null))
             plugin.Snapshot(target!);
 
@@ -830,7 +830,7 @@ internal sealed partial class MainWindow : Window
         Card("##about", () =>
         {
             CardTitle("Comandos e dependências");
-            foreach (var (cmd, what) in new[] { ("/mcdfsnap", "abre ou fecha esta janela"), ("/mcdfsnap alvo", "salva o jogador na sua mira"), ("/mcdfsnap analisar", "analisa os mods do jogador na sua mira") })
+            foreach (var (cmd, what) in new[] { ("/playerdata  ou  /pdata", "abre ou fecha esta janela"), ("/playerdata salvar", "salva o MCDF do jogador na sua mira"), ("/playerdata analisar", "analisa os mods do jogador na sua mira") })
             {
                 ImGui.TextUnformatted(cmd);
                 if (Avail >= 150 * S + ImGui.CalcTextSize(what).X) { ImGui.SameLine(150 * S); Widgets.Muted(what); }

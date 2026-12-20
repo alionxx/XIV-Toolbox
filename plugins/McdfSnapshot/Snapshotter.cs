@@ -74,7 +74,7 @@ internal sealed class Snapshotter(Ipc ipc, Configuration config)
                 var r = Mcdf.Write(snap, path, description);
                 LastPath = r.Path;
                 Report($"{Path.GetFileName(r.Path)} · {r.Files} arquivos · {r.Swaps} trocas · {r.Bytes / 1024.0 / 1024.0:0.0} MB", failed: false, r.Warnings);
-                Plugin.ChatGui.Print($"[MCDF Snapshot] {snap.Name} salvo em {r.Path}");
+                Plugin.ChatGui.Print($"[Player Data] {snap.Name} salvo em {r.Path}");
             }
             catch (Exception ex)
             {
