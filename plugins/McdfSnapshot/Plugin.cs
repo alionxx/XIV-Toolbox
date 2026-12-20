@@ -1,4 +1,3 @@
-using System.Linq;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
@@ -15,10 +14,13 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
     [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] internal static ITargetManager TargetManager { get; private set; } = null!;
+    [PluginService] internal static IFramework Framework { get; private set; } = null!;
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
     private const string CommandName = "/mcdfsnap";
+
+    internal static Fonts Fonts { get; private set; } = null!;
 
     private readonly WindowSystem windowSystem = new("McdfSnapshot");
     private readonly MainWindow mainWindow;
@@ -26,12 +28,17 @@ public sealed class Plugin : IDalamudPlugin
     internal Configuration Configuration { get; }
     internal Ipc Ipc { get; }
     internal Snapshotter Snapshotter { get; }
+    internal ModScanner Scanner { get; }
 
     public Plugin()
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Theme.Configure(Configuration.AccentColor, Configuration.BackgroundColor, Configuration.WindowOpacity, Configuration.UiScale);
+        Fonts = new Fonts(Configuration.UiScale);
+
         Ipc = new Ipc(PluginInterface);
         Snapshotter = new Snapshotter(Ipc, Configuration);
+        Scanner = new ModScanner(Ipc);
 
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
@@ -43,21 +50,52 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMain;
-        PluginInterface.UiBuilder.OpenConfigUi += ToggleMain;
+        PluginInterface.UiBuilder.OpenConfigUi += OpenSettings;
+        Framework.Update += OnUpdate;
     }
 
     public void Dispose()
     {
+        Framework.Update -= OnUpdate;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;
-        PluginInterface.UiBuilder.OpenConfigUi -= ToggleMain;
+        PluginInterface.UiBuilder.OpenConfigUi -= OpenSettings;
 
-        mainWindow.Dispose();
         windowSystem.RemoveAllWindows();
         CommandManager.RemoveHandler(CommandName);
+        Fonts.Dispose();
     }
 
     public void ToggleMain() => mainWindow.Toggle();
+
+    private void OpenSettings() => mainWindow.OpenSettings();
+
+    private void OnUpdate(IFramework _)
+    {
+        if (mainWindow.IsOpen)
+            Scanner.Tick();
+    }
+
+    /// <summary>Começa o snapshot de um jogador: pergunta o nome ou salva direto, conforme a configuração.</summary>
+    internal void Snapshot(IPlayerCharacter player)
+    {
+        if (Snapshotter.Busy)
+            return;
+        if (Snapshotter.Capture(player) is not { } snap)
+        {
+            mainWindow.IsOpen = true;
+            return;
+        }
+        if (Configuration.AskFileName)
+        {
+            mainWindow.IsOpen = true;
+            mainWindow.AskName(snap);
+        }
+        else
+        {
+            Snapshotter.Save(snap, Snapshotter.FileNameFor(snap));
+        }
+    }
 
     private void OnCommand(string command, string args)
     {
@@ -65,7 +103,7 @@ public sealed class Plugin : IDalamudPlugin
         if (arg is "alvo" or "target" or "t")
         {
             if (TargetManager.Target is IPlayerCharacter pc)
-                Snapshotter.Start(pc);
+                Snapshot(pc);
             else
                 ChatGui.PrintError("[MCDF Snapshot] Mire em um jogador primeiro.");
             return;

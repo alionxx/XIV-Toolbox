@@ -15,6 +15,7 @@ internal sealed class CharacterSnapshot
 {
     public required string Name { get; init; }
     public required string World { get; init; }
+    public DateTime Time { get; init; } = DateTime.Now;
     public string GlamourerData { get; set; } = string.Empty;
     public string CustomizePlusData { get; set; } = string.Empty;
     public string ManipulationData { get; set; } = string.Empty;
