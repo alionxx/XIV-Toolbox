@@ -1,0 +1,15 @@
+<Project Sdk="Dalamud.NET.Sdk">
+  <PropertyGroup>
+    <!-- Aumente a cada publicação: é assim que o jogo percebe que há atualização. -->
+    <Version>0.1.0.0</Version>
+    <Name>MCDF Snapshot</Name>
+    <Punchline>Salva um MCDF de qualquer personagem que você estiver vendo com mods.</Punchline>
+    <Description>Tira um retrato do visual atual de um personagem próximo (arquivos do Penumbra, estado do Glamourer, Customize+ e manipulações) e salva como .mcdf, que pode ser aberto no Mare ou em clientes de sincronização compatíveis. Funciona com qualquer jogador que esteja sendo exibido com mods na sua tela. Requer Penumbra e Glamourer. Comando: /mcdfsnap.</Description>
+    <Tags>mcdf;penumbra;glamourer;mare;snapshot</Tags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Penumbra.Api" Version="5.19.2" />
+    <PackageReference Include="Glamourer.Api" Version="2.8.2" />
+    <PackageReference Include="K4os.Compression.LZ4.Legacy" Version="1.3.8" />
+  </ItemGroup>
+</Project>

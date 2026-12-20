@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Ipc;
+using Glamourer.Api.Enums;
+using PenumbraIpc = Penumbra.Api.IpcSubscribers;
+using GlamourerIpc = Glamourer.Api.IpcSubscribers;
+
+namespace McdfSnapshot;
+
+/// <summary>Chamadas aos outros plugins. Tudo aqui precisa rodar na thread do jogo.</summary>
+internal sealed class Ipc
+{
+    // Chaves com que os clientes de sincronização (Mare e derivados) travam o estado do Glamourer
+    // nos jogadores que eles aplicam. Sem a chave certa o Glamourer recusa a leitura.
+    private static readonly uint[] GlamourerKeys = [0, 0x6D617265];
+
+    private readonly PenumbraIpc.ApiVersion penumbraVersion;
+    private readonly PenumbraIpc.GetGameObjectResourcePaths penumbraPaths;
+    private readonly PenumbraIpc.GetMetaManipulations penumbraMeta;
+    private readonly GlamourerIpc.ApiVersion glamourerVersion;
+    private readonly GlamourerIpc.GetStateBase64 glamourerState;
+    private readonly ICallGateSubscriber<(int, int)> customizeVersion;
+    private readonly ICallGateSubscriber<ushort, (int, Guid?)> customizeActiveProfile;
+    private readonly ICallGateSubscriber<Guid, (int, string?)> customizeProfile;
+
+    public Ipc(IDalamudPluginInterface pi)
+    {
+        penumbraVersion = new PenumbraIpc.ApiVersion(pi);
+        penumbraPaths = new PenumbraIpc.GetGameObjectResourcePaths(pi);
+        penumbraMeta = new PenumbraIpc.GetMetaManipulations(pi);
+        glamourerVersion = new GlamourerIpc.ApiVersion(pi);
+        glamourerState = new GlamourerIpc.GetStateBase64(pi);
+        customizeVersion = pi.GetIpcSubscriber<(int, int)>("CustomizePlus.General.GetApiVersion");
+        customizeActiveProfile = pi.GetIpcSubscriber<ushort, (int, Guid?)>("CustomizePlus.Profile.GetActiveProfileIdOnCharacter");
+        customizeProfile = pi.GetIpcSubscriber<Guid, (int, string?)>("CustomizePlus.Profile.GetByUniqueId");
+    }
+
+    public bool PenumbraAvailable => Try(() => penumbraVersion.Invoke().Breaking >= 5);
+    public bool GlamourerAvailable => Try(() => glamourerVersion.Invoke().Major >= 1);
+    public bool CustomizeAvailable => Try(() => customizeVersion.InvokeFunc().Item1 >= 1);
+
+    /// <summary>Arquivo real em disco (ou outro caminho do jogo) → caminhos do jogo que ele substitui.</summary>
+    public Dictionary<string, HashSet<string>>? GetResourcePaths(ushort objectIndex)
+        => penumbraPaths.Invoke(objectIndex) is { Length: > 0 } r ? r[0] : null;
+
+    public string GetMetaManipulations(ushort objectIndex)
+        => Try(() => penumbraMeta.Invoke(objectIndex), string.Empty) ?? string.Empty;
+
+    public string? GetGlamourerState(ushort objectIndex, out GlamourerApiEc lastError)
+    {
+        lastError = GlamourerApiEc.ActorNotFound;
+        foreach (var key in GlamourerKeys)
+        {
+            var (ec, state) = glamourerState.Invoke(objectIndex, key);
+            lastError = ec;
+            if (ec == GlamourerApiEc.Success && !string.IsNullOrEmpty(state))
+                return state;
+            if (ec != GlamourerApiEc.InvalidKey)
+                break;
+        }
+        return null;
+    }
+
+    /// <summary>Perfil do Customize+ no formato que o MCDF espera (JSON em base64), ou vazio.</summary>
+    public string GetCustomizePlus(ushort objectIndex)
+    {
+        if (!CustomizeAvailable)
+            return string.Empty;
+        return Try(() =>
+        {
+            var (ec, id) = customizeActiveProfile.InvokeFunc(objectIndex);
+            if (ec != 0 || id is not { } guid)
+                return string.Empty;
+            var (ec2, json) = customizeProfile.InvokeFunc(guid);
+            return ec2 != 0 || string.IsNullOrEmpty(json) ? string.Empty : Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+        }, string.Empty) ?? string.Empty;
+    }
+
+    private static bool Try(Func<bool> f) => Try(f, false);
+
+    private static T? Try<T>(Func<T> f, T? fallback)
+    {
+        try { return f(); }
+        catch (Exception) { return fallback; }
+    }
+}
