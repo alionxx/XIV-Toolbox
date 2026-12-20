@@ -31,7 +31,7 @@ internal sealed class Analyzer(Ipc ipc, Configuration config, ModLibrary library
                 ?? throw new InvalidOperationException("O Penumbra não devolveu nada para este personagem (ele está sendo desenhado?).");
             var analysis = Analysis.Build(player.Name.TextValue, player.HomeWorld.ValueNullable?.Name.ExtractText() ?? "?",
                 index, tree, ipc.GetMetaManipulations(index));
-            analysis.CPlus = ipc.GetCustomizePlusProfile(index);
+            analysis.CPlus = ipc.GetCustomizePlusProfile(player);
             Current = analysis;
             Error = string.Empty;
 

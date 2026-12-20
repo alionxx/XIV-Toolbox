@@ -117,7 +117,7 @@ internal sealed class Snapshotter(Ipc ipc, Configuration config)
             snap.Warnings.Add("Glamourer não está carregado; o MCDF terá só os arquivos.");
         }
 
-        snap.CustomizePlusData = ipc.GetCustomizePlus(index);
+        snap.CustomizePlusData = ipc.GetCustomizePlus(player);
 
         if (snap.Files.Count == 0 && snap.Swaps.Count == 0)
             snap.Warnings.Add("Nenhum mod encontrado neste personagem (só arquivos do jogo).");

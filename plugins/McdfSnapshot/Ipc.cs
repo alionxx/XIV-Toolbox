@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Glamourer.Api.Enums;
@@ -93,20 +94,23 @@ internal sealed class Ipc
     }
 
     /// <summary>Perfil do Customize+ no formato que o MCDF espera (JSON em base64), ou vazio.</summary>
-    public string GetCustomizePlus(ushort objectIndex)
-        => GetCustomizePlusProfile(objectIndex) is { } p ? Convert.ToBase64String(Encoding.UTF8.GetBytes(p.Json)) : string.Empty;
+    public string GetCustomizePlus(IPlayerCharacter player)
+        => GetCustomizePlusProfile(player) is { } p ? Convert.ToBase64String(Encoding.UTF8.GetBytes(p.Json)) : string.Empty;
 
     /// <summary>
-    /// Perfil ativo do C+ no personagem. Primeiro lê por dentro do C+ (pega também os perfis temporários,
-    /// que é como o PlayerSync aplica nos outros); se não der, usa a IPC oficial, que só vê perfis salvos.
+    /// Perfil do C+ no personagem. Primeiro procura o perfil temporário dele dentro do C+ (é como o PlayerSync
+    /// aplica nos outros, e a IPC oficial não enxerga); depois o perfil salvo ativo, pela IPC.
     /// </summary>
-    public CPlusProfile? GetCustomizePlusProfile(ushort objectIndex)
+    public CPlusProfile? GetCustomizePlusProfile(IPlayerCharacter player)
     {
         if (!CustomizeAvailable)
             return null;
+        var objectIndex = player.ObjectIndex;
         return Try(() =>
         {
             CPlusBridge.LastError = string.Empty;
+            if (CPlusBridge.FindTemporary(player.Name.TextValue, (ushort)player.HomeWorld.RowId) is { } temp)
+                return temp;
             var (ec, id) = customizeActiveProfile.InvokeFunc(objectIndex);
             if (ec != 0 || id is not { } guid)
                 return null;

@@ -23,31 +23,78 @@ internal static class CPlusBridge
     {
         try
         {
-            var plugin = FindPluginInstance("CustomizePlus");
-            if (plugin == null) { LastError = "Customize+ não encontrado."; return null; }
-            var asm = plugin.GetType().Assembly;
-
-            var services = Field(plugin, "_services") ?? throw new InvalidOperationException("sem _services");
-            var managerType = asm.GetType("CustomizePlus.Profiles.ProfileManager") ?? throw new InvalidOperationException("sem ProfileManager");
-            var getService = services.GetType().GetMethods(All)
-                .First(m => m.Name == "GetService" && m.IsGenericMethodDefinition && m.GetParameters().Length == 0)
-                .MakeGenericMethod(managerType);
-            var manager = getService.Invoke(services, null) ?? throw new InvalidOperationException("ProfileManager vazio");
-
-            object? profile = null;
-            if (Field(manager, "Profiles") is IEnumerable list)
-                foreach (var p in list)
-                    if (p != null && p.GetType().GetProperty("UniqueId")?.GetValue(p) is Guid g && g == id) { profile = p; break; }
-            if (profile == null) { LastError = "Perfil não encontrado no Customize+."; return null; }
+            var profile = Profiles()?.FirstOrDefault(p => Prop(p, "UniqueId") is Guid g && g == id);
+            if (profile == null) { LastError = LastError.Length > 0 ? LastError : "Perfil não encontrado no Customize+."; return null; }
             return Describe(profile, id);
         }
         catch (Exception ex)
         {
-            LastError = (ex is TargetInvocationException { InnerException: { } inner } ? inner : ex).Message;
-            Plugin.Log.Warning(ex, "Falha ao ler o perfil do Customize+");
+            Fail(ex);
             return null;
         }
     }
+
+    /// <summary>
+    /// Perfil temporário ligado a este personagem (é assim que o PlayerSync/Mare aplica o C+ dos outros).
+    /// A IPC do C+ não enxerga esses perfis nem no "perfil ativo", então procura pelo nome e mundo.
+    /// </summary>
+    public static CPlusProfile? FindTemporary(string name, ushort worldId)
+    {
+        try
+        {
+            var list = Profiles();
+            if (list == null) return null;
+            foreach (var p in list)
+                if (Matches(p, name, worldId))
+                    return Describe(p, Prop(p, "UniqueId") is Guid g ? g : Guid.Empty);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Fail(ex);
+            return null;
+        }
+    }
+
+    /// <summary>Perfil temporário e ativo, ligado a este nome e mundo.</summary>
+    internal static bool Matches(object p, string name, ushort worldId)
+    {
+        if (Prop(p, "IsTemporary") is not true || Prop(p, "Enabled") is false) return false;
+        if (Prop(p, "Characters") is not IEnumerable chars) return false;
+        foreach (var c in chars)
+        {
+            if (c == null) continue;
+            var cName = Field(c, "PlayerName")?.ToString();
+            var world = Field(c, "HomeWorld") is { } w ? (Prop(w, "Id") ?? Field(w, "Id")) : null;
+            var worldOk = world is ushort wid && (wid == worldId || wid == ushort.MaxValue);
+            if (worldOk && string.Equals(cName, name, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Lista de perfis do ProfileManager do C+ carregado.</summary>
+    private static List<object>? Profiles()
+    {
+        var plugin = FindPluginInstance("CustomizePlus");
+        if (plugin == null) { LastError = "Customize+ não encontrado."; return null; }
+        var asm = plugin.GetType().Assembly;
+        var services = Field(plugin, "_services") ?? throw new InvalidOperationException("sem _services");
+        var managerType = asm.GetType("CustomizePlus.Profiles.ProfileManager") ?? throw new InvalidOperationException("sem ProfileManager");
+        var getService = services.GetType().GetMethods(All)
+            .First(m => m.Name == "GetService" && m.IsGenericMethodDefinition && m.GetParameters().Length == 0)
+            .MakeGenericMethod(managerType);
+        var manager = getService.Invoke(services, null) ?? throw new InvalidOperationException("ProfileManager vazio");
+        return Field(manager, "Profiles") is IEnumerable list ? list.Cast<object>().Where(p => p != null).ToList() : null;
+    }
+
+    private static void Fail(Exception ex)
+    {
+        LastError = (ex is TargetInvocationException { InnerException: { } inner } ? inner : ex).Message;
+        Plugin.Log.Warning(ex, "Falha ao ler o perfil do Customize+");
+    }
+
+    private static object? Prop(object obj, string name) => obj.GetType().GetProperty(name, All)?.GetValue(obj);
 
     /// <summary>Transforma um perfil interno do C+ em JSON da IPC e no código de exportar.</summary>
     internal static CPlusProfile Describe(object profile, Guid id)
