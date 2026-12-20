@@ -4,4 +4,9 @@
     <Author>alionxx</Author>
     <RepoUrl>https://github.com/alionxx/XIV-Toolbox</RepoUrl>
   </PropertyGroup>
+
+  <!-- Ícone: se o plugin tiver images/icon.png, o link vai no manifesto (o Dalamud lê o do zip, não o do repo.json). -->
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\images\icon.png')">
+    <IconUrl>https://raw.githubusercontent.com/alionxx/XIV-Toolbox/dist/$(MSBuildProjectName)-icon.png</IconUrl>
+  </PropertyGroup>
 </Project>
