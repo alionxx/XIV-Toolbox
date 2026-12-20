@@ -14,7 +14,12 @@ internal sealed class Ipc
 {
     // Chaves com que os clientes de sincronização (Mare e derivados) travam o estado do Glamourer
     // nos jogadores que eles aplicam. Sem a chave certa o Glamourer recusa a leitura.
-    private static readonly uint[] GlamourerKeys = [0, 0x6D617265];
+    private static readonly uint[] GlamourerKeys =
+    [
+        0,
+        0x6D617265, // "mare": Mare Synchronos, Lightless Sync, Snowcloak
+        0x73796E63, // "sync": PlayerSync (MareSempiterne)
+    ];
 
     private readonly PenumbraIpc.ApiVersion penumbraVersion;
     private readonly PenumbraIpc.GetGameObjectResourcePaths penumbraPaths;
