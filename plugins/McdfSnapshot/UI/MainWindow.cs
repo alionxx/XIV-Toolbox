@@ -636,7 +636,7 @@ internal sealed partial class MainWindow : Window
         if (ImGui.BeginPopupModal(id, ref open, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.AlwaysAutoResize))
         {
             CardTitle($"{snap.Name} «{snap.World}»",
-                $"Lido às {snap.Time:HH:mm:ss} · {snap.Files.Count} arquivos de mod" + (snap.GlamourerData.Length > 0 ? " · com Glamourer" : " · sem Glamourer"));
+                $"Lido às {snap.Time:HH:mm:ss} · {snap.Files.Count} arquivos de mod" + (snap.GlamourerData.Length > 0 ? " · com Glamourer" : " · sem Glamourer") + (snap.CustomizePlusData.Length > 0 ? " · com C+" : string.Empty));
             foreach (var w in snap.Warnings) Wrap("• " + w, Theme.Warning);
 
             Widgets.Dim("Nome do arquivo");

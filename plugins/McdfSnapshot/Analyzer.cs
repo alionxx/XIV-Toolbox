@@ -31,6 +31,7 @@ internal sealed class Analyzer(Ipc ipc, Configuration config, ModLibrary library
                 ?? throw new InvalidOperationException("O Penumbra não devolveu nada para este personagem (ele está sendo desenhado?).");
             var analysis = Analysis.Build(player.Name.TextValue, player.HomeWorld.ValueNullable?.Name.ExtractText() ?? "?",
                 index, tree, ipc.GetMetaManipulations(index));
+            analysis.CPlus = ipc.GetCustomizePlusProfile(index);
             Current = analysis;
             Error = string.Empty;
 
@@ -45,6 +46,43 @@ internal sealed class Analyzer(Ipc ipc, Configuration config, ModLibrary library
             Plugin.Log.Error(ex, "Falha ao analisar");
             return false;
         }
+    }
+
+    // ===================== Customize+ =====================
+    /// <summary>De quem é o perfil do C+ aplicado em você agora (por este plugin), ou null.</summary>
+    public string? CPlusAppliedFrom { get; private set; }
+    public string CPlusMessage { get; private set; } = string.Empty;
+    public bool CPlusFailed { get; private set; }
+
+    /// <summary>Aplica o perfil do C+ dele em você, como perfil temporário. Thread do jogo.</summary>
+    public void ApplyCPlusToMe(Analysis a)
+    {
+        if (a.CPlus is not { } p || Plugin.ObjectTable.LocalPlayer is not { } me) return;
+        var ec = ipc.ApplyCustomizePlus(me.ObjectIndex, p.Json);
+        CPlusFailed = ec != 0;
+        if (ec == 0)
+        {
+            CPlusAppliedFrom = a.Name;
+            CPlusMessage = $"Perfil do C+ de {a.Name} aplicado em você até remover ou reiniciar o jogo.";
+        }
+        else CPlusMessage = $"O Customize+ recusou aplicar o perfil (código {ec}).";
+    }
+
+    public void RemoveCPlusFromMe()
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } me) return;
+        var ec = ipc.RemoveCustomizePlus(me.ObjectIndex);
+        CPlusFailed = ec != 0 && ec != 3; // 3 = não havia perfil temporário
+        CPlusMessage = CPlusFailed ? $"O Customize+ não removeu o perfil (código {ec})." : "Perfil temporário removido; voltou o seu.";
+        if (!CPlusFailed) CPlusAppliedFrom = null;
+    }
+
+    public void CopyCPlusCode(Analysis a)
+    {
+        if (a.CPlus is not { ShareCode.Length: > 0 } p) return;
+        Dalamud.Bindings.ImGui.ImGui.SetClipboardText(p.ShareCode);
+        CPlusFailed = false;
+        CPlusMessage = "Código copiado. No Customize+, abra a aba Templates e importe da área de transferência.";
     }
 
     /// <summary>Relê a lista de mods instalados (thread do jogo) e reconhece de novo.</summary>

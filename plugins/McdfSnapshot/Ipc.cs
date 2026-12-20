@@ -34,6 +34,8 @@ internal sealed class Ipc
     private readonly ICallGateSubscriber<(int, int)> customizeVersion;
     private readonly ICallGateSubscriber<ushort, (int, Guid?)> customizeActiveProfile;
     private readonly ICallGateSubscriber<Guid, (int, string?)> customizeProfile;
+    private readonly ICallGateSubscriber<ushort, string, (int, Guid?)> customizeSetTemp;
+    private readonly ICallGateSubscriber<ushort, int> customizeDeleteTemp;
 
     public Ipc(IDalamudPluginInterface pi)
     {
@@ -49,6 +51,8 @@ internal sealed class Ipc
         customizeVersion = pi.GetIpcSubscriber<(int, int)>("CustomizePlus.General.GetApiVersion");
         customizeActiveProfile = pi.GetIpcSubscriber<ushort, (int, Guid?)>("CustomizePlus.Profile.GetActiveProfileIdOnCharacter");
         customizeProfile = pi.GetIpcSubscriber<Guid, (int, string?)>("CustomizePlus.Profile.GetByUniqueId");
+        customizeSetTemp = pi.GetIpcSubscriber<ushort, string, (int, Guid?)>("CustomizePlus.Profile.SetTemporaryProfileOnCharacter");
+        customizeDeleteTemp = pi.GetIpcSubscriber<ushort, int>("CustomizePlus.Profile.DeleteTemporaryProfileOnCharacter");
     }
 
     public bool PenumbraAvailable => Try(() => penumbraVersion.Invoke().Breaking >= 5);
@@ -90,18 +94,35 @@ internal sealed class Ipc
 
     /// <summary>Perfil do Customize+ no formato que o MCDF espera (JSON em base64), ou vazio.</summary>
     public string GetCustomizePlus(ushort objectIndex)
+        => GetCustomizePlusProfile(objectIndex) is { } p ? Convert.ToBase64String(Encoding.UTF8.GetBytes(p.Json)) : string.Empty;
+
+    /// <summary>
+    /// Perfil ativo do C+ no personagem. Primeiro lê por dentro do C+ (pega também os perfis temporários,
+    /// que é como o PlayerSync aplica nos outros); se não der, usa a IPC oficial, que só vê perfis salvos.
+    /// </summary>
+    public CPlusProfile? GetCustomizePlusProfile(ushort objectIndex)
     {
         if (!CustomizeAvailable)
-            return string.Empty;
+            return null;
         return Try(() =>
         {
+            CPlusBridge.LastError = string.Empty;
             var (ec, id) = customizeActiveProfile.InvokeFunc(objectIndex);
             if (ec != 0 || id is not { } guid)
-                return string.Empty;
+                return null;
+            if (CPlusBridge.Read(guid) is { } p)
+                return p;
             var (ec2, json) = customizeProfile.InvokeFunc(guid);
-            return ec2 != 0 || string.IsNullOrEmpty(json) ? string.Empty : Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-        }, string.Empty) ?? string.Empty;
+            return ec2 != 0 || string.IsNullOrEmpty(json) ? null : new CPlusProfile(guid, "Perfil", false, json, string.Empty);
+        }, null);
     }
+
+    /// <summary>Aplica um perfil temporário do C+ (some ao reiniciar o jogo). Devolve o código do C+ (0 = ok).</summary>
+    public int ApplyCustomizePlus(ushort objectIndex, string json)
+        => Try(() => customizeSetTemp.InvokeFunc(objectIndex, json).Item1, 255);
+
+    public int RemoveCustomizePlus(ushort objectIndex)
+        => Try(() => customizeDeleteTemp.InvokeFunc(objectIndex), 255);
 
     private static bool Try(Func<bool> f) => Try(f, false);
 

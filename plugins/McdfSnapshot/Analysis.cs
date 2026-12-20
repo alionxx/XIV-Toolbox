@@ -57,6 +57,9 @@ internal sealed partial class Analysis
     /// <summary>Ajustes "meta" do Penumbra (base64), como o MCDF guarda.</summary>
     public string Meta { get; set; } = string.Empty;
 
+    /// <summary>Perfil ativo do Customize+ dele, se houver.</summary>
+    public CPlusProfile? CPlus { get; set; }
+
     public string BodyGuess { get; set; } = string.Empty;
     public string BodyReason { get; set; } = string.Empty;
 

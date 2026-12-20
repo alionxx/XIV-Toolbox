@@ -70,12 +70,72 @@ internal sealed partial class MainWindow
             ImGui.PopTextWrapPos();
         }, Theme.Violet);
 
+        DrawCPlus(a);
+
         var parts = a.Parts.Where(p => cfg.ShowVanillaParts || p.Modded > 0).ToList();
         if (parts.Count == 0)
             Widgets.EmptyState(FontAwesomeIcon.CheckCircle, "Nenhum mod", "Tudo o que aparece neste personagem é do jogo.");
         foreach (var part in parts) DrawPart(a, part);
 
         ImGui.EndChild();
+    }
+
+    private void DrawCPlus(Analysis a)
+    {
+        var an = plugin.Analyzer;
+        var available = plugin.Ipc.CustomizeAvailable;
+        var p = a.CPlus;
+        Card("##anCPlus", () =>
+        {
+            Widgets.Icon(FontAwesomeIcon.Bone, p != null ? Theme.Teal : Theme.TextMute);
+            ImGui.SameLine(0, 8 * S);
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(Theme.Text, "Customize+");
+            ImGui.SameLine(0, 8 * S);
+            if (!available) Widgets.Pill("não carregado", Theme.TextMute);
+            else if (p == null) Widgets.Pill("sem perfil", Theme.TextMute);
+            else
+            {
+                Widgets.Pill(p.Name, Theme.Teal);
+                if (p.Temporary) { ImGui.SameLine(0, 6 * S); Widgets.Muted("(vindo da sincronização)"); }
+            }
+
+            if (!available)
+            {
+                Wrap("Instale ou ative o Customize+ para ler e aplicar perfis.", Theme.TextMute);
+                return;
+            }
+            if (p == null)
+            {
+                var why = CPlusBridge.LastError.Length > 0 ? $" ({CPlusBridge.LastError})" : string.Empty;
+                Wrap("Ele não está com nenhum perfil do Customize+ ativo para você." + why, Theme.TextMute);
+                return;
+            }
+
+            Wrap("Ossos alterados: altura, proporções, postura. Um perfil feito para outra raça ou corpo pode ficar estranho em você.", Theme.TextMute);
+            ImGui.Dummy(new Vector2(0, 2 * S));
+            if (Widgets.Button("cpApply", FontAwesomeIcon.UserCheck, "Aplicar em mim", ButtonKind.Secondary, 0,
+                    "Coloca este perfil em você como perfil temporário: some ao remover ou ao reiniciar o jogo. Não mexe nos seus perfis salvos.",
+                    Plugin.ObjectTable.LocalPlayer == null))
+                an.ApplyCPlusToMe(a);
+            if (an.CPlusAppliedFrom != null)
+            {
+                SameLineIf(Widgets.ButtonWidth(FontAwesomeIcon.UserTimes, "Remover de mim"), 6 * S);
+                if (Widgets.Button("cpRemove", FontAwesomeIcon.UserTimes, "Remover de mim", ButtonKind.Ghost, 0,
+                        $"Tira o perfil de {an.CPlusAppliedFrom} e volta o seu."))
+                    an.RemoveCPlusFromMe();
+            }
+            SameLineIf(Widgets.ButtonWidth(FontAwesomeIcon.Copy, "Copiar código do C+"), 6 * S);
+            if (Widgets.Button("cpCopy", FontAwesomeIcon.Copy, "Copiar código do C+", ButtonKind.Ghost, 0,
+                    p.ShareCode.Length > 0
+                        ? "Mesmo código do botão de exportar do Customize+. Importe na aba Templates para guardar para sempre."
+                        : "Não deu para gerar o código nesta versão do Customize+.",
+                    p.ShareCode.Length == 0))
+                an.CopyCPlusCode(a);
+
+            if (an.CPlusMessage.Length > 0)
+                Wrap(an.CPlusMessage, an.CPlusFailed ? Theme.Danger : Theme.Success);
+        }, p != null ? Theme.Teal : null);
     }
 
     private void DrawIdentifyStatus(Analysis a)
