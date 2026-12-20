@@ -10,14 +10,15 @@ using Dalamud.Interface.Windowing;
 
 namespace McdfSnapshot.UI;
 
-internal sealed class MainWindow : Window
+internal sealed partial class MainWindow : Window
 {
-    private enum Page { Players, Saved, Settings }
+    private enum Page { Players, Analysis, Saved, Settings }
 
     private static readonly (Page Page, FontAwesomeIcon Icon, string Title, string Hint)[] Nav =
     {
         (Page.Players, FontAwesomeIcon.Users, "Jogadores", "Quem está perto de você"),
-        (Page.Saved, FontAwesomeIcon.FolderOpen, "Salvos", "Arquivos .mcdf da pasta"),
+        (Page.Analysis, FontAwesomeIcon.Microscope, "Análise", "Mods de um jogador, por parte"),
+        (Page.Saved, FontAwesomeIcon.FolderOpen, "Salvos", "Arquivos .mcdf e .pmp"),
         (Page.Settings, FontAwesomeIcon.Cog, "Configurações", "Pasta, nome e aparência"),
     };
 
@@ -46,6 +47,12 @@ internal sealed class MainWindow : Window
         page = Page.Settings;
     }
 
+    public void OpenAnalysis()
+    {
+        IsOpen = true;
+        page = Page.Analysis;
+    }
+
     // ---------- salvamento automático (1 s depois da última mudança) ----------
     private string lastSig;
     private DateTime lastChange;
@@ -53,7 +60,7 @@ internal sealed class MainWindow : Window
 
     private string Signature() =>
         $"{cfg.OutputFolder}|{cfg.FileNameTemplate}|{cfg.AskFileName}|{cfg.MaxDistance}|{cfg.OnlyFriends}|{cfg.OnlyParty}|{cfg.OnlyFreeCompany}|" +
-        $"{cfg.OnlyModded}|{cfg.HideSelf}|{cfg.WorldFilter}|{cfg.SortMode}|{cfg.AccentColor}|{cfg.BackgroundColor}|{cfg.WindowOpacity}|{cfg.UiScale}|{cfg.SidebarMode}";
+        $"{cfg.OnlyModded}|{cfg.HideSelf}|{cfg.WorldFilter}|{cfg.SortMode}|{cfg.AccentColor}|{cfg.BackgroundColor}|{cfg.WindowOpacity}|{cfg.UiScale}|{cfg.SidebarMode}|{cfg.InstallAfterExport}|{cfg.ShowVanillaParts}";
 
     private void AutoSave()
     {
@@ -231,6 +238,7 @@ internal sealed class MainWindow : Window
             {
                 switch (page)
                 {
+                    case Page.Analysis: DrawAnalysis(); break;
                     case Page.Saved: DrawSaved(); break;
                     case Page.Settings: DrawSettings(); break;
                     default: DrawPlayers(); break;
@@ -364,6 +372,7 @@ internal sealed class MainWindow : Window
     {
         var snap = plugin.Snapshotter;
         if (snap.Busy) return ("Salvando...", Theme.Info, FontAwesomeIcon.Save);
+        if (plugin.Analyzer.Exporting) return ("Exportando mod...", Theme.Info, FontAwesomeIcon.FileExport);
         if (!plugin.Ipc.PenumbraAvailable) return ("Penumbra não carregado", Theme.Danger, FontAwesomeIcon.Times);
         if (!plugin.Ipc.GlamourerAvailable) return ("Glamourer não carregado", Theme.Warning, FontAwesomeIcon.ExclamationTriangle);
         return ("Pronto", Theme.Success, FontAwesomeIcon.Check);
@@ -456,7 +465,7 @@ internal sealed class MainWindow : Window
     {
         var rows = GatherPlayers(out var worlds);
         visibleCount = rows.Count;
-        PageHeader("Jogadores", "Clique em Salvar para guardar o visual de agora, do jeito que ele aparece na sua tela.");
+        PageHeader("Jogadores", "Salvar guarda o visual de agora (.mcdf). A lupa mostra os mods dele por parte e deixa exportar como mod do Penumbra.");
 
         // ---- barra de busca + alvo ----
         var target = Plugin.TargetManager.Target as IPlayerCharacter;
@@ -537,7 +546,7 @@ internal sealed class MainWindow : Window
                 ImGui.TableSetupColumn("Jogador", ImGuiTableColumnFlags.WidthStretch, 3f);
                 ImGui.TableSetupColumn("Mods", ImGuiTableColumnFlags.WidthFixed, 80 * S);
                 ImGui.TableSetupColumn("Dist.", ImGuiTableColumnFlags.WidthFixed, 50 * S);
-                ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, Widgets.ButtonWidth(FontAwesomeIcon.Camera, "Salvar") + 4 * S);
+                ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, Widgets.ButtonWidth(FontAwesomeIcon.Camera, "Salvar") + ImGui.GetFrameHeight() + 10 * S);
                 ImGui.TableHeadersRow();
                 foreach (var r in rows) DrawPlayerRow(r, busy);
                 ImGui.EndTable();
@@ -573,6 +582,10 @@ internal sealed class MainWindow : Window
         Widgets.Dim(r.Self ? "—" : $"{r.Distance:0} y");
 
         ImGui.TableNextColumn();
+        if (Widgets.Button($"an{r.Player.ObjectIndex}", FontAwesomeIcon.Microscope, null, ButtonKind.Ghost, ImGui.GetFrameHeight(),
+                "Analisar: ver os mods por parte (cabelo, corpo, roupa...) e exportar como mod do Penumbra.", !plugin.Ipc.PenumbraAvailable))
+            plugin.Analyze(r.Player);
+        ImGui.SameLine(0, 4 * S);
         if (Widgets.Button($"save{r.Player.ObjectIndex}", FontAwesomeIcon.Camera, "Salvar", ButtonKind.Secondary, 0, null, busy))
             plugin.Snapshot(r.Player);
     }
@@ -677,7 +690,10 @@ internal sealed class MainWindow : Window
         try
         {
             var dir = new DirectoryInfo(cfg.OutputFolder);
-            savedFiles = dir.Exists ? dir.GetFiles("*.mcdf").OrderByDescending(f => f.LastWriteTime).ToList() : [];
+            var mods = new DirectoryInfo(Path.Combine(cfg.OutputFolder, "Mods"));
+            savedFiles = (dir.Exists ? dir.GetFiles("*.mcdf") : [])
+                .Concat(mods.Exists ? mods.GetFiles("*.pmp") : [])
+                .OrderByDescending(f => f.LastWriteTime).ToList();
         }
         catch { savedFiles = []; }
     }
@@ -685,7 +701,7 @@ internal sealed class MainWindow : Window
     private void DrawSaved()
     {
         RefreshSaved();
-        PageHeader("Salvos", $"Arquivos .mcdf em {cfg.OutputFolder}");
+        PageHeader("Salvos", $"Snapshots (.mcdf) e mods exportados (.pmp, na subpasta Mods) em {cfg.OutputFolder}");
         if (Widgets.Button("openDir", FontAwesomeIcon.FolderOpen, "Abrir pasta", ButtonKind.Secondary)) OpenFolder();
         ImGui.SameLine(0, 8 * S);
         if (Widgets.Button("refresh", FontAwesomeIcon.Sync, "Atualizar", ButtonKind.Ghost)) RefreshSaved(true);
@@ -710,13 +726,16 @@ internal sealed class MainWindow : Window
             ImGui.TableSetupColumn("Arquivo", ImGuiTableColumnFlags.WidthStretch, 3f);
             ImGui.TableSetupColumn("Tamanho", ImGuiTableColumnFlags.WidthFixed, 80 * S);
             ImGui.TableSetupColumn("Data", ImGuiTableColumnFlags.WidthFixed, 120 * S);
-            ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, h * 2 + 8 * S);
+            ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, h * 3 + 12 * S);
             ImGui.TableHeadersRow();
             foreach (var file in savedFiles)
             {
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
+                var isPmp = file.Extension.Equals(".pmp", StringComparison.OrdinalIgnoreCase);
+                Widgets.Pill(isPmp ? "mod" : "mcdf", isPmp ? Theme.Violet : Theme.Info);
+                ImGui.SameLine(0, 8 * S);
                 ImGui.TextUnformatted(Path.GetFileNameWithoutExtension(file.Name));
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
@@ -725,6 +744,13 @@ internal sealed class MainWindow : Window
                 ImGui.AlignTextToFramePadding();
                 Widgets.Dim(file.LastWriteTime.ToString("dd/MM/yyyy HH:mm"));
                 ImGui.TableNextColumn();
+                if (isPmp)
+                {
+                    if (Widgets.Button("inst" + file.Name, FontAwesomeIcon.Download, null, ButtonKind.Ghost, h, "Instalar no Penumbra", !plugin.Ipc.PenumbraAvailable))
+                        plugin.Ipc.InstallMod(file.FullName);
+                }
+                else ImGui.Dummy(new Vector2(h));
+                ImGui.SameLine(0, 4 * S);
                 if (Widgets.Button("show" + file.Name, FontAwesomeIcon.Search, null, ButtonKind.Ghost, h, "Mostrar na pasta")) ShowInExplorer(file.FullName);
                 ImGui.SameLine(0, 4 * S);
                 var confirming = confirmDelete == file.FullName;
@@ -804,7 +830,7 @@ internal sealed class MainWindow : Window
         Card("##about", () =>
         {
             CardTitle("Comandos e dependências");
-            foreach (var (cmd, what) in new[] { ("/mcdfsnap", "abre ou fecha esta janela"), ("/mcdfsnap alvo", "salva o jogador na sua mira") })
+            foreach (var (cmd, what) in new[] { ("/mcdfsnap", "abre ou fecha esta janela"), ("/mcdfsnap alvo", "salva o jogador na sua mira"), ("/mcdfsnap analisar", "analisa os mods do jogador na sua mira") })
             {
                 ImGui.TextUnformatted(cmd);
                 if (Avail >= 150 * S + ImGui.CalcTextSize(what).X) { ImGui.SameLine(150 * S); Widgets.Muted(what); }

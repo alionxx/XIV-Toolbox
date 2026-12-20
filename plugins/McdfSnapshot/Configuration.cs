@@ -17,6 +17,13 @@ public class Configuration : IPluginConfiguration
     /// <summary>Mostra a janela para confirmar/editar o nome antes de salvar.</summary>
     public bool AskFileName { get; set; } = true;
 
+    // ---------- análise e exportação de mods ----------
+    /// <summary>Depois de exportar o .pmp, manda o Penumbra instalar.</summary>
+    public bool InstallAfterExport { get; set; } = true;
+
+    /// <summary>Mostra também as partes que estão sem mod.</summary>
+    public bool ShowVanillaParts { get; set; }
+
     // ---------- filtros da lista ----------
     public float MaxDistance { get; set; } = 50f;
     public bool OnlyFriends { get; set; }

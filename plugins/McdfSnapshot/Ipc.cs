@@ -4,6 +4,7 @@ using System.Text;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Glamourer.Api.Enums;
+using Penumbra.Api;
 using PenumbraIpc = Penumbra.Api.IpcSubscribers;
 using GlamourerIpc = Glamourer.Api.IpcSubscribers;
 
@@ -24,6 +25,10 @@ internal sealed class Ipc
     private readonly PenumbraIpc.ApiVersion penumbraVersion;
     private readonly PenumbraIpc.GetGameObjectResourcePaths penumbraPaths;
     private readonly PenumbraIpc.GetMetaManipulations penumbraMeta;
+    private readonly PenumbraIpc.GetGameObjectResourceTrees penumbraTrees;
+    private readonly PenumbraIpc.GetModDirectory penumbraModDir;
+    private readonly PenumbraIpc.GetModList penumbraModList;
+    private readonly PenumbraIpc.InstallMod penumbraInstall;
     private readonly GlamourerIpc.ApiVersion glamourerVersion;
     private readonly GlamourerIpc.GetStateBase64 glamourerState;
     private readonly ICallGateSubscriber<(int, int)> customizeVersion;
@@ -35,6 +40,10 @@ internal sealed class Ipc
         penumbraVersion = new PenumbraIpc.ApiVersion(pi);
         penumbraPaths = new PenumbraIpc.GetGameObjectResourcePaths(pi);
         penumbraMeta = new PenumbraIpc.GetMetaManipulations(pi);
+        penumbraTrees = new PenumbraIpc.GetGameObjectResourceTrees(pi);
+        penumbraModDir = new PenumbraIpc.GetModDirectory(pi);
+        penumbraModList = new PenumbraIpc.GetModList(pi);
+        penumbraInstall = new PenumbraIpc.InstallMod(pi);
         glamourerVersion = new GlamourerIpc.ApiVersion(pi);
         glamourerState = new GlamourerIpc.GetStateBase64(pi);
         customizeVersion = pi.GetIpcSubscriber<(int, int)>("CustomizePlus.General.GetApiVersion");
@@ -52,6 +61,17 @@ internal sealed class Ipc
 
     public string GetMetaManipulations(ushort objectIndex)
         => Try(() => penumbraMeta.Invoke(objectIndex), string.Empty) ?? string.Empty;
+
+    /// <summary>Árvore de recursos do personagem (por parte do corpo/equipamento), com nomes de itens.</summary>
+    public ResourceTreeDto? GetResourceTree(ushort objectIndex)
+        => penumbraTrees.Invoke(true, objectIndex) is { Length: > 0 } r ? r[0] : null;
+
+    public string GetModDirectory() => Try(() => penumbraModDir.Invoke(), string.Empty) ?? string.Empty;
+
+    /// <summary>Pasta do mod → nome do mod.</summary>
+    public Dictionary<string, string> GetModList() => Try(() => penumbraModList.Invoke(), null) ?? new();
+
+    public bool InstallMod(string path) => Try(() => penumbraInstall.Invoke(path) == Penumbra.Api.Enums.PenumbraApiEc.Success, false);
 
     public string? GetGlamourerState(ushort objectIndex, out GlamourerApiEc lastError)
     {

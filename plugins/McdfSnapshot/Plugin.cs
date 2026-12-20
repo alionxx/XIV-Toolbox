@@ -29,6 +29,8 @@ public sealed class Plugin : IDalamudPlugin
     internal Ipc Ipc { get; }
     internal Snapshotter Snapshotter { get; }
     internal ModScanner Scanner { get; }
+    internal ModLibrary Library { get; }
+    internal Analyzer Analyzer { get; }
 
     public Plugin()
     {
@@ -39,13 +41,15 @@ public sealed class Plugin : IDalamudPlugin
         Ipc = new Ipc(PluginInterface);
         Snapshotter = new Snapshotter(Ipc, Configuration);
         Scanner = new ModScanner(Ipc);
+        Library = new ModLibrary();
+        Analyzer = new Analyzer(Ipc, Configuration, Library, Snapshotter);
 
         mainWindow = new MainWindow(this);
         windowSystem.AddWindow(mainWindow);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Abre a janela. \"/mcdfsnap alvo\" salva o MCDF do seu alvo atual.",
+            HelpMessage = "Abre a janela. \"/mcdfsnap alvo\" salva o MCDF do seu alvo; \"/mcdfsnap analisar\" mostra os mods dele.",
         });
 
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
@@ -97,9 +101,25 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>Analisa um jogador e abre a página de análise.</summary>
+    internal void Analyze(IPlayerCharacter player)
+    {
+        Analyzer.Analyze(player);
+        mainWindow.IsOpen = true;
+        mainWindow.OpenAnalysis();
+    }
+
     private void OnCommand(string command, string args)
     {
         var arg = args.Trim().ToLowerInvariant();
+        if (arg is "analisar" or "analise" or "a")
+        {
+            if (TargetManager.Target is IPlayerCharacter target)
+                Analyze(target);
+            else
+                ChatGui.PrintError("[MCDF Snapshot] Mire em um jogador primeiro.");
+            return;
+        }
         if (arg is "alvo" or "target" or "t")
         {
             if (TargetManager.Target is IPlayerCharacter pc)
