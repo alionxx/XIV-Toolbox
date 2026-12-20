@@ -241,7 +241,8 @@ internal sealed unsafe class PoseService
 
     private static int SafeCount(PoseType t)
     {
-        try { return EmoteController.GetAvailablePoses(t); }
+        // o jogo devolve o último índice válido (quantidade - 1), não a quantidade
+        try { return EmoteController.GetAvailablePoses(t) + 1; }
         catch { return 0; }
     }
 }
