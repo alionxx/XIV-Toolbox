@@ -33,6 +33,7 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin()
     {
         Cfg = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Cfg.Migrate();
         if (Cfg.Venues is not { Count: > 0 }) Cfg.Venues = Rules.Defaults();
         Loc.Pt = Cfg.Language == "pt-BR";
         Theme.Configure(Cfg.AccentColor, Cfg.BackgroundColor, Cfg.WindowOpacity, Cfg.UiScale);

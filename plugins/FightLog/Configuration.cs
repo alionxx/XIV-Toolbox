@@ -25,8 +25,10 @@ public class Configuration : IPluginConfiguration
     /// <summary>"Também vou anunciar": a última escolha na aba Luta.</summary>
     public bool AlsoAnnounce { get; set; }
     public string ShoutChannel { get; set; } = "/sh";
-    public string ShoutHp { get; set; } = Announcer.DefaultHp;
-    public string ShoutBlocks { get; set; } = Announcer.DefaultBlocks;
+    public string ShoutScore { get; set; } = Announcer.DefaultScore;
+    // até a 0.5.2 o placar eram dois textos: só lidos, para migrar
+    public string? ShoutHp { get; set; }
+    public string? ShoutBlocks { get; set; }
 
     // aparência
     public uint AccentColor { get; set; } = 0xE0AE4C;
@@ -35,6 +37,16 @@ public class Configuration : IPluginConfiguration
     public float UiScale { get; set; } = 1f;
     public string SidebarMode { get; set; } = "auto"; // auto | full | compact
     public string Language { get; set; } = "en";      // en | pt-BR
+
+    /// <summary>Junta os dois textos antigos em um, se alguém os tinha mudado.</summary>
+    public void Migrate()
+    {
+        if (ShoutHp == null && ShoutBlocks == null) return;
+        var (hp, blocks) = (ShoutHp?.Trim() ?? "", ShoutBlocks?.Trim() ?? "");
+        var original = hp == "{1} {hp1}hp | {2} {hp2}hp" && blocks == "{1} {blocks1} | {2} {blocks2} | Round {round}";
+        if (!original && hp + blocks != "") ShoutScore = string.Join(" | ", new[] { hp, blocks }.Where(x => x != ""));
+        ShoutHp = ShoutBlocks = null;
+    }
 
     bool dirty;
     DateTime changedAt;
