@@ -23,7 +23,7 @@ public sealed class MainWindow : Window
 
     static float S => Theme.Scale;
 
-    public MainWindow(Session session) : base("   Fight Log###FightLog", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
+    public MainWindow(Session session) : base("  Fight Log###FightLog", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         this.session = session;
         Record = new RecordPage(session);

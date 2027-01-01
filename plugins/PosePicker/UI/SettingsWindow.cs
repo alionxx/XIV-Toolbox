@@ -52,6 +52,7 @@ internal sealed class SettingsWindow : Window
         Plugin.Fonts.EnsureScale(cfg.UiScale);
         Theme.Push();
         bodyFont = Plugin.Fonts.Body.Push();
+        Theme.PushTitleBar();
     }
 
     public override void PostDraw()
@@ -144,6 +145,7 @@ internal sealed class SettingsWindow : Window
     // ===================== página =====================
     public override void Draw()
     {
+        using var content = Theme.Content();
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 10) * S);
         var pad = new Vector2(20, 16) * S;
         ImGui.SetCursorPos(ImGui.GetCursorPos() + pad);
