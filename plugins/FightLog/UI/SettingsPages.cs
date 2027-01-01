@@ -67,6 +67,15 @@ internal sealed class SettingsPage
                 Flag("dice", T("Read /dice in party, linkshell and other channels", "Ler /dice em party, linkshell e outros canais"), Cfg.ReadDice, v => Cfg.ReadDice = v);
                 Flag("say", T("Tell me in chat when there is a KO", "Avisar no chat quando houver KO"), Cfg.Announce, v => Cfg.Announce = v, T("Only you see it.", "Só você vê."));
                 Flag("mini", T("Open the small HP window when a fight starts", "Abrir a janelinha de HP quando uma luta começar"), Cfg.MiniWindow, v => Cfg.MiniWindow = v);
+                Flag("lbsound", T("Limit break gauge sounds", "Sons da barra de limit break"), Cfg.LimitSounds, v => Cfg.LimitSounds = v,
+                    T("The game's own sounds, when a block comes in and when the gauge is full. They follow the game's system sounds volume.", "Os sons do próprio jogo, quando entra um block e quando a barra enche. Seguem o volume dos sons de sistema do jogo."));
+                if (Cfg.LimitSounds)
+                {
+                    if (Widgets.Button("hear1", FontAwesomeIcon.VolumeUp, T("Hear: block", "Ouvir: block"))) LimitSound.Play(LimitSound.Gain);
+                    var full = T("Hear: full gauge", "Ouvir: barra cheia");
+                    Kit.SameLineIf(Widgets.ButtonWidth(FontAwesomeIcon.VolumeUp, full));
+                    if (Widgets.Button("hear2", FontAwesomeIcon.VolumeUp, full)) LimitSound.Play(LimitSound.Full);
+                }
             });
             Kit.Panel("##look", () =>
             {

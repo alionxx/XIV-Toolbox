@@ -21,6 +21,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Abrir a janelinha de HP quando uma luta começa.</summary>
     public bool MiniWindow { get; set; } = true;
 
+    /// <summary>Sons da barra de LB do jogo quando entra um block e quando ela enche.</summary>
+    public bool LimitSounds { get; set; } = true;
+
     // narrador
     /// <summary>"Também vou anunciar": a última escolha na aba Luta.</summary>
     public bool AlsoAnnounce { get; set; }

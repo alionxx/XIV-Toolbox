@@ -17,6 +17,7 @@ public sealed class MiniWindow : Window
         public DateTime Until;
         public readonly Specials.Target?[] Last = new Specials.Target?[2];
         public readonly LimitGauge[] Lb = { new(), new() };
+        public readonly LimitSound Sound = new();
     }
 
     readonly Session session;
@@ -42,6 +43,24 @@ public sealed class MiniWindow : Window
         var started = New(session.Store.Announcing, ref seenTold) | New(session.Store.Recorder, ref seenMine);
         if (started && Plugin.Cfg.MiniWindow) IsOpen = true;
         if (session.Store.Announcing == null && session.Store.Recorder == null) IsOpen = false;
+        Sounds();
+    }
+
+    /// <summary>Toca mesmo com a janelinha fechada. Duas lutas ao mesmo tempo não dobram o som.</summary>
+    void Sounds()
+    {
+        var (block, full) = (false, false);
+        foreach (var (rec, s) in new[] { (session.Store.Announcing, told), (session.Store.Recorder, mine) })
+        {
+            if (rec == null) continue;
+            if (s.Fight != rec.Fight || DateTime.UtcNow >= s.Until) Refresh(s, rec.Fight);
+            var now = s.Sound.Follow(rec.Fight, s.Result);
+            block |= now.Block;
+            full |= now.Full;
+        }
+        // acompanha sempre, para não tocar atrasado ao ligar a opção
+        if ((block || full) && Plugin.Cfg.LimitSounds) told.Sound.Start(full);
+        told.Sound.Tick();
     }
 
     // uma luta que voltou pausada, ao abrir o jogo, só conta quando continuar
