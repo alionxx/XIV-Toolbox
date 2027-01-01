@@ -1,7 +1,7 @@
 <Project Sdk="Dalamud.NET.Sdk">
   <PropertyGroup>
     <!-- X.Y.Z  X = função nova ou algo grande · Y = ajuste numa função · Z = correção de bug. -->
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <Name>Pose Picker</Name>
     <Punchline>Uso pessoal.</Punchline>
     <Description>Uso pessoal. Comando: /poses.</Description>
