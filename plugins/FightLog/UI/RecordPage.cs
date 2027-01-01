@@ -219,9 +219,17 @@ internal sealed class RecordPage(Session session)
         var undo = T("Undo last roll", "Desfazer último roll");
         Kit.SameLineIf(Widgets.ButtonWidth(FontAwesomeIcon.Undo, undo));
         if (Widgets.Button("undo", FontAwesomeIcon.Undo, undo, disabled: !rec.CanUndo) && rec.UndoLast() != null) Store.Changed();
+        MiniButton(session);
         var drop = T("Discard", "Descartar");
         Kit.SameLineIf(Widgets.ButtonWidth(FontAwesomeIcon.TrashAlt, drop));
         if (Kit.CtrlButton("drop", FontAwesomeIcon.TrashAlt, drop, T("Throws this fight away.", "Joga esta luta fora."))) Store.Discard();
+    }
+
+    internal static void MiniButton(Session session)
+    {
+        var mini = T("Small window", "Janelinha");
+        Kit.SameLineIf(Widgets.ButtonWidth(null, mini));
+        if (Widgets.Button("mini", null, mini, tooltip: T("Opens or closes the small HP window.", "Abre ou fecha a janelinha de HP."))) session.ToggleMini?.Invoke();
     }
 
     void DrawEndPopup(FightResult r)

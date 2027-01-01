@@ -7,6 +7,9 @@ public sealed class Session(FightStore store)
     /// <summary>Quem rolou por último por perto, para escolher o oponente com um clique.</summary>
     public List<SeenRoll> Recent { get; } = new();
 
+    /// <summary>Abre ou fecha a janelinha de HP.</summary>
+    public Action? ToggleMini { get; set; }
+
     public void OnRoll(SeenRoll roll)
     {
         if (!roll.Self)

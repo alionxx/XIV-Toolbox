@@ -18,6 +18,9 @@ public class Configuration : IPluginConfiguration
     public bool ReadDice { get; set; } = true;
     public bool Announce { get; set; } = true;
 
+    /// <summary>Abrir a janelinha de HP quando uma luta começa.</summary>
+    public bool MiniWindow { get; set; } = true;
+
     // narrador
     public string ShoutChannel { get; set; } = "/sh";
     public string ShoutHp { get; set; } = Announcer.DefaultHp;
