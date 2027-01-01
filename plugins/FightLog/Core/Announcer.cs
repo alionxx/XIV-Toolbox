@@ -3,8 +3,7 @@ namespace FightLog.Core;
 /// <summary>Textos para anunciar uma luta no chat, a partir do estado atual. Sempre em inglês por padrão: é o que se usa nas venues.</summary>
 public static class Announcer
 {
-    public const string DefaultHp = "{1} {hp1}hp | {2} {hp2}hp";
-    public const string DefaultBlocks = "{1} {blocks1} | {2} {blocks2} | Round {round}";
+    public const string DefaultScore = "{1} {hp1}hp {blocks1} - {2} {hp2}hp {blocks2} || Round {round}";
 
     public static string Name(Fight f, Side s)
     {

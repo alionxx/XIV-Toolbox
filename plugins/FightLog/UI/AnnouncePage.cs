@@ -153,21 +153,14 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         return Is(f.Me) ? Side.Me : Is(f.Opponent) ? Side.Opponent : null;
     }
 
-    void Shouts(Fight f, FightResult r)
+    /// <summary>Placar e frases para copiar. Também aparece na aba Luta, quando eu luto e anuncio.</summary>
+    internal void Shouts(Fight f, FightResult r)
     {
         Kit.Heading(T("Shouts", "Shouts"), T("Click to copy, then paste in the chat with Ctrl+V.", "Clique para copiar e cole no chat com Ctrl+V."));
-        var hp = Announcer.Fill(Cfg.ShoutHp, f, r);
-        var blocks = Announcer.Fill(Cfg.ShoutBlocks, f, r);
-
-        // o placar inteiro em um shout só
         var all = Score(f, r);
         var fresh = Copied != all;
         if (Widgets.Button("all", null, fresh ? T("Copy the score", "Copiar o placar") : T("Copied", "Copiado"), fresh ? ButtonKind.Primary : ButtonKind.Secondary, MathF.Min(320 * S, Kit.Avail), height: 44 * S)) Copy(all);
         Kit.Wrap(Shout(all), Theme.TextDim);
-        Kit.Gap(4);
-        Widgets.Muted(T("In two shouts", "Em dois shouts"));
-        Line("hp", hp);
-        Line("blocks", blocks);
         Kit.Gap(4);
         Widgets.Muted(T("For this moment", "Para este momento"));
         var i = 0;
@@ -182,15 +175,14 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         Widgets.Toggle("showText", T("Edit the score text", "Editar o texto do placar"), ref showText);
         if (!showText) return;
         Kit.Wrap(T("{1} and {2} are the names. Also: {hp1} {hp2} {blocks1} {blocks2} {round}", "{1} e {2} são os nomes. E também: {hp1} {hp2} {blocks1} {blocks2} {round}"), Theme.TextMute);
-        if (Kit.Text("thp", Cfg.ShoutHp, Kit.Avail, 200, v => Cfg.ShoutHp = v)) Cfg.Changed();
-        if (Kit.Text("tblocks", Cfg.ShoutBlocks, Kit.Avail, 200, v => Cfg.ShoutBlocks = v)) Cfg.Changed();
-        if (Widgets.Button("reset", null, T("Restore the original text", "Voltar ao texto original"), ButtonKind.Ghost)) { (Cfg.ShoutHp, Cfg.ShoutBlocks) = (Announcer.DefaultHp, Announcer.DefaultBlocks); Cfg.Save(); }
+        if (Kit.Text("tscore", Cfg.ShoutScore, Kit.Avail, 300, v => Cfg.ShoutScore = v)) Cfg.Changed();
+        if (Widgets.Button("reset", null, T("Restore the original text", "Voltar ao texto original"), ButtonKind.Ghost)) { Cfg.ShoutScore = Announcer.DefaultScore; Cfg.Save(); }
     }
 
     static string Shout(string text) => Cfg.ShoutChannel == "" ? text : $"{Cfg.ShoutChannel} {text}";
 
     /// <summary>O placar inteiro: HP, blocks e round.</summary>
-    internal static string Score(Fight f, FightResult r) => $"{Announcer.Fill(Cfg.ShoutHp, f, r)} | {Announcer.Fill(Cfg.ShoutBlocks, f, r)}";
+    internal static string Score(Fight f, FightResult r) => Announcer.Fill(Cfg.ShoutScore, f, r);
 
     internal static void Copy(string text)
     {

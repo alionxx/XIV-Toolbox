@@ -14,7 +14,8 @@ internal sealed class LimitGauge
     static readonly Vector4 CoreFull = Theme.Hex(0xB36A1C);
     static readonly Vector4 Shine = Theme.Hex(0xFFF3CF);
 
-    const float FillTime = 0.28f, FlashTime = 0.55f, BurstTime = 0.8f;
+    public const float FillTime = 0.28f;
+    const float FlashTime = 0.55f, BurstTime = 0.8f;
     const int MaxParts = 8;
 
     Fight? fight;
