@@ -85,7 +85,7 @@ public sealed class MiniWindow : Window
         Header(rec, announcing, first);
         Fighter(s, Side.Me, f.Me, s.Result.MyHp, Charts.Mine);
         Fighter(s, Side.Opponent, f.Opponent, s.Result.OppHp, Charts.Theirs);
-        if (announcing)
+        if (announcing || f.Announced == true)
         {
             var text = AnnouncePage.Score(f, s.Result);
             var done = AnnouncePage.Copied == text;

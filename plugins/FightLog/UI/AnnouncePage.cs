@@ -153,7 +153,8 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         return Is(f.Me) ? Side.Me : Is(f.Opponent) ? Side.Opponent : null;
     }
 
-    void Shouts(Fight f, FightResult r)
+    /// <summary>Placar e frases para copiar. Também aparece na aba Luta, quando eu luto e anuncio.</summary>
+    internal void Shouts(Fight f, FightResult r)
     {
         Kit.Heading(T("Shouts", "Shouts"), T("Click to copy, then paste in the chat with Ctrl+V.", "Clique para copiar e cole no chat com Ctrl+V."));
         var hp = Announcer.Fill(Cfg.ShoutHp, f, r);

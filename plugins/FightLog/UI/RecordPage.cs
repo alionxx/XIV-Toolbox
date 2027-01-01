@@ -6,7 +6,7 @@ using Dalamud.Interface;
 namespace FightLog.UI;
 
 /// <summary>Preparar, gravar e encerrar uma luta.</summary>
-internal sealed class RecordPage(Session session)
+internal sealed class RecordPage(Session session, Action<Fight, FightResult> shouts)
 {
     static float S => Theme.Scale;
     static Configuration Cfg => Plugin.Cfg;
@@ -44,7 +44,7 @@ internal sealed class RecordPage(Session session)
     {
         Cfg.LastVenue = Draft.Name;
         Cfg.Save();
-        Store.Start(new Fight { Rules = Draft.Clone(), Me = MyName, Opponent = opponent.Trim(), OpponentWorld = opponentWorld });
+        Store.Start(new Fight { Rules = Draft.Clone(), Me = MyName, Opponent = opponent.Trim(), OpponentWorld = opponentWorld, Announced = Cfg.AlsoAnnounce ? true : null });
         opponent = ""; opponentWorld = 0; draft = null; showRules = false;
     }
 
@@ -78,6 +78,9 @@ internal sealed class RecordPage(Session session)
             Kit.Gap(2);
             RulesEditor.Draw("draft", Draft);
         });
+        var also = Cfg.AlsoAnnounce;
+        if (Widgets.Toggle("also", T("I'm also announcing", "Também vou anunciar"), ref also, T("Shows the shouts to copy during the fight. It is saved to History like any other.", "Mostra os shouts para copiar durante a luta. Ela vai para o Histórico como qualquer outra."))) { Cfg.AlsoAnnounce = also; Cfg.Save(); }
+        Kit.Gap(2);
         if (Widgets.Button("start", FontAwesomeIcon.Circle, T("Start recording", "Começar a gravar"), ButtonKind.Primary, MathF.Min(320 * S, Kit.Avail),
                 opponent.Trim() == "" ? T("Choose the opponent first.", "Escolha o oponente primeiro.") : null, opponent.Trim() == "", height: 48 * S)) Start();
     });
@@ -118,7 +121,16 @@ internal sealed class RecordPage(Session session)
         var r = Engine.Compute(f);
         Kit.Page("##live", $"{f.Me} x {f.Opponent}", $"{f.Rules.Name}: {RulesEditor.Summary(f.Rules)}", () =>
         {
-            Kit.Panel("##score", () => { DrawScore(f, r); DrawStatus(rec, r); DrawSpecials(f, r, Store.Changed); DrawActions(rec, r); });
+            Kit.Panel("##score", () =>
+            {
+                DrawScore(f, r);
+                DrawStatus(rec, r);
+                DrawSpecials(f, r, Store.Changed);
+                DrawActions(rec, r);
+                var also = f.Announced == true;
+                if (Widgets.Toggle("also", T("I'm also announcing", "Também vou anunciar"), ref also)) { f.Announced = also ? true : null; Store.Changed(); }
+            });
+            if (f.Announced == true) Kit.Panel("##shout", () => shouts(f, r));
             Kit.Panel("##turns", () =>
             {
                 Kit.Heading(T("Turns", "Turnos"), T("Newest turn first. Click any roll to fix it.", "Turno mais novo primeiro. Clique em qualquer roll para corrigir."));

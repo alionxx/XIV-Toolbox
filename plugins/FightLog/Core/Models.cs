@@ -88,6 +88,8 @@ public sealed class Fight
     public uint MyWorld { get; set; }
     public int? MyInit { get; set; }
     public int? OppInit { get; set; }
+    /// <summary>Luta minha, em andamento, que eu também estou anunciando: mostra os shouts. Sai ao guardar no histórico.</summary>
+    public bool? Announced { get; set; }
     public BellChoice Bell { get; set; }
     public string Notes { get; set; } = "";
     public List<Turn> Turns { get; set; } = new();

@@ -22,6 +22,8 @@ public class Configuration : IPluginConfiguration
     public bool MiniWindow { get; set; } = true;
 
     // narrador
+    /// <summary>"Também vou anunciar": a última escolha na aba Luta.</summary>
+    public bool AlsoAnnounce { get; set; }
     public string ShoutChannel { get; set; } = "/sh";
     public string ShoutHp { get; set; } = Announcer.DefaultHp;
     public string ShoutBlocks { get; set; } = Announcer.DefaultBlocks;

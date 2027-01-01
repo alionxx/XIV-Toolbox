@@ -98,6 +98,7 @@ public sealed class FightStore
     {
         if (Recorder?.Fight is not { } f) return null;
         f.Bell = bell;
+        f.Announced = null;
         Trim(f);
         Fights.Insert(0, f);
         Discard();

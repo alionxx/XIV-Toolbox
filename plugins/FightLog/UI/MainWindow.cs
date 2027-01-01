@@ -26,7 +26,7 @@ public sealed class MainWindow : Window
     public MainWindow(Session session) : base("  Fight Log###FightLog", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)
     {
         this.session = session;
-        Record = new RecordPage(session);
+        Record = new RecordPage(session, (f, r) => announce!.Shouts(f, r));
         announce = new AnnouncePage(session, f => { history!.Open(f); tab = Tab.History; });
         history = new HistoryPage(session, () => tab = Tab.Record);
         stats = new StatsPage(session, f => { history.Open(f); tab = Tab.History; });
