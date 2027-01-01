@@ -15,6 +15,7 @@ public sealed class MiniWindow : Window
         public FightResult Result = new();
         public DateTime Until;
         public readonly Specials.Target?[] Last = new Specials.Target?[2];
+        public readonly LimitGauge[] Lb = { new(), new() };
     }
 
     readonly Session session;
@@ -142,7 +143,7 @@ public sealed class MiniWindow : Window
     }
 
     /// <summary>
-    /// Medidor de limit break: um pedaço por block, cheio quando há especial guardado.
+    /// Linha do limit break: o medidor, os blocks e, à direita, o especial.
     /// Nas regras em que se escolhe, a linha toda vira botão depois do roll: "25 foi especial?".
     /// </summary>
     void Gauge(Shown s, Side side)
@@ -162,22 +163,10 @@ public sealed class MiniWindow : Window
         var hovered = can && ImGui.IsItemHovered();
         if (!can) ImGui.Dummy(size);
 
-        // pedaços: no máximo oito, senão uma barra só
         var max = f.Rules.DefensesForSpecial;
-        var parts = max is > 1 and <= 8 ? max : 1;
         var full = stored > 0;
-        var fill = full ? 1 : max > 0 ? (float)defs / max : 0;
-        var (total, gap, h) = (66 * S, 3 * S, 9 * S);
-        var w = (total - gap * (parts - 1)) / parts;
-        // cheio, brilha devagar
-        var glow = full ? Theme.Accent.Mix(Vector4.One, 0.18f + 0.18f * MathF.Sin((float)ImGui.GetTime() * 3)).Alpha(1) : Theme.Accent.Mix(Theme.Bg, 0.35f).Alpha(1);
-        for (var i = 0; i < parts; i++)
-        {
-            var a = new Vector2(p.X + i * (w + gap), mid - h / 2);
-            var part = Math.Clamp(fill * parts - i, 0, 1);
-            dl.AddRectFilled(a, a + new Vector2(w, h), Theme.Surface3.U32(), 2 * S);
-            if (part > 0) dl.AddRectFilled(a, a + new Vector2(w * part, h), glow.U32(), 2 * S);
-        }
+        var (total, h) = (78 * S, 9 * S);
+        s.Lb[(int)side].Draw(dl, new Vector2(p.X, mid - h / 2), new Vector2(total, h), f, stored, defs);
         var x = total + 9 * S;
         if (max > 0)
         {
@@ -191,16 +180,16 @@ public sealed class MiniWindow : Window
             : stored > 1 ? T($"{stored} LB ready", $"{stored} LB prontos") : full ? T("LB ready", "LB pronto") : "";
         if (text == "") return;
         var tw = ImGui.CalcTextSize(text).X;
-        if (!can) { dl.AddText(new Vector2(p.X + Width - tw, mid - line / 2), Theme.Accent.U32(), text); return; }
+        if (!can) { dl.AddText(new Vector2(p.X + Width - tw, mid - line / 2), LimitGauge.Edge.U32(), text); return; }
         var box = new Vector2(tw + 16 * S, size.Y);
         var q = new Vector2(p.X + Width - box.X, p.Y);
-        if (on) dl.AddRectFilled(q, q + box, (hovered ? Theme.Accent.Mix(Vector4.One, 0.14f) : Theme.Accent).U32(), 5 * S);
+        if (on) dl.AddRectFilled(q, q + box, (hovered ? LimitGauge.Edge.Mix(Vector4.One, 0.14f) : LimitGauge.Edge).U32(), 5 * S);
         else
         {
-            if (hovered) dl.AddRectFilled(q, q + box, Theme.Accent.Alpha(0.18f).U32(), 5 * S);
-            dl.AddRect(q, q + box, Theme.Accent.Alpha(hovered ? 1 : 0.55f).U32(), 5 * S);
+            if (hovered) dl.AddRectFilled(q, q + box, LimitGauge.Edge.Alpha(0.18f).U32(), 5 * S);
+            dl.AddRect(q, q + box, LimitGauge.Edge.Alpha(hovered ? 1 : 0.55f).U32(), 5 * S);
         }
-        dl.AddText(q + new Vector2(8 * S, (size.Y - line) / 2), (on ? Theme.AccentText : Theme.Accent).U32(), text);
+        dl.AddText(q + new Vector2(8 * S, (size.Y - line) / 2), (on ? Theme.Hex(0x2A1A05) : LimitGauge.Edge).U32(), text);
         if (hovered) Widgets.Tooltip(on ? T("Click to remove the special from this attack.", "Clique para tirar o especial deste ataque.")
             : T($"Click if the {last!.Value.Roll} was a special (+{f.Rules.Bonus}).", $"Clique se o {last.Value.Roll} foi especial (+{f.Rules.Bonus})."));
         if (!clicked) return;
