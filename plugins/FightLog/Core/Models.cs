@@ -17,6 +17,7 @@ public sealed class Rules
     public int Bonus { get; set; } = 25;
     /// <summary>Defesas para ganhar um especial. 0 = desligado.</summary>
     public int DefensesForSpecial { get; set; } = 3;
+    /// <summary>Defender um especial dá outro na hora. Essa defesa não conta para DefensesForSpecial.</summary>
     public bool DefendingSpecialGives { get; set; }
     /// <summary>Cair abaixo deste HP dá um especial. 0 = desligado.</summary>
     public int HpBelow { get; set; }

@@ -24,7 +24,7 @@ internal static class RulesEditor
         Pick(T("Counter when attacker rolls 1", "Counter se o atacante rolar 1"), T("The attack fails and the attacker takes the defender's whole roll.", "O ataque falha e o atacante leva o roll inteiro do defensor."), "ctr", noYes, r.Counter ? 1 : 0, v => r.Counter = v == 1);
         Num(T("Special bonus", "Bônus do especial"), null, "bonus", r.Bonus, 0, 999, v => r.Bonus = v);
         Num(T("Defenses for a special", "Defesas para um especial"), off, "defs", r.DefensesForSpecial, 0, 99, v => r.DefensesForSpecial = v);
-        Pick(T("Defending a special gives one", "Defender um especial dá outro"), null, "dsp", noYes, r.DefendingSpecialGives ? 1 : 0, v => r.DefendingSpecialGives = v == 1);
+        Pick(T("Defending a special gives one", "Defender um especial dá outro"), T("That defense does not count as a block.", "Essa defesa não conta como block."), "dsp", noYes, r.DefendingSpecialGives ? 1 : 0, v => r.DefendingSpecialGives = v == 1);
         Num(T("Special when HP drops below", "Especial ao cair abaixo de (HP)"), off, "low", r.HpBelow, 0, 99999, v => r.HpBelow = v);
         Pick(T("Using a special", "Uso do especial"), T("Automatic: spent on the next attack. By choice: stays stored until you mark it.", "Automático: gasto no próximo ataque. Por escolha: fica guardado até você marcar."), "use",
             new[] { T("Automatic", "Automático"), T("By choice", "Por escolha") }, (int)r.Use, v => r.Use = (SpecialUse)v);

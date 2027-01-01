@@ -112,8 +112,9 @@ public static class Engine
         int gainA = Dropped(r, oldA, hp[att]), gainD = Dropped(r, oldD, hp[d]);
         if (!hit)
         {
+            // defender um especial dá o especial direto: não conta também como defesa
             if (use && r.DefendingSpecialGives) gainD++;
-            if (r.DefensesForSpecial > 0 && ++defs[d] >= r.DefensesForSpecial) { gainD++; defs[d] = 0; }
+            else if (r.DefensesForSpecial > 0 && ++defs[d] >= r.DefensesForSpecial) { gainD++; defs[d] = 0; }
         }
         var max = r.MaxStored > 0 ? r.MaxStored : 999;
         stored[att] = Math.Min(max, stored[att] - (use ? 1 : 0) + gainA);
