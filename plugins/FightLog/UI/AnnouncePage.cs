@@ -75,6 +75,7 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
             {
                 RecordPage.DrawScore(f, r);
                 Status(rec, r);
+                RecordPage.DrawSpecials(f, r, Store.Changed);
                 Actions(rec, f, r);
             });
             Kit.Panel("##shout", () => Shouts(f, r));

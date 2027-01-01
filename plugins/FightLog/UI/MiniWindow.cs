@@ -14,7 +14,7 @@ public sealed class MiniWindow : Window
         public Fight? Fight;
         public FightResult Result = new();
         public DateTime Until;
-        public readonly Specials.Target?[] Last = new Specials.Target?[2], Next = new Specials.Target?[2];
+        public readonly Specials.Target?[] Last = new Specials.Target?[2];
     }
 
     readonly Session session;
@@ -98,12 +98,8 @@ public sealed class MiniWindow : Window
         s.Fight = f;
         s.Result = Engine.Compute(f);
         s.Until = DateTime.UtcNow.AddSeconds(0.1);
-        var manual = f.Rules.Use == SpecialUse.Toggle;
         foreach (var side in new[] { Side.Me, Side.Opponent })
-        {
-            s.Last[(int)side] = manual ? Specials.Last(f, s.Result, side) : null;
-            s.Next[(int)side] = manual ? Specials.Next(f, s.Result, side) : null;
-        }
+            s.Last[(int)side] = f.Rules.Use == SpecialUse.Toggle ? Specials.Last(f, s.Result, side) : null;
     }
 
     void Header(Recorder rec, bool announcing, bool first)
@@ -139,46 +135,76 @@ public sealed class MiniWindow : Window
         using (Plugin.Fonts.Title.Push()) dl.AddText(p + new Vector2(Width - size.X, 0), (frac > 0.2f ? Theme.Text : Theme.Danger).U32(), num);
         Widgets.DrawProgress(dl, p + new Vector2(0, size.Y + 2 * S), new Vector2(Width, 6 * S), frac, color);
         var y = size.Y + 12 * S;
-        var stored = side == Side.Me ? r.MyStored : r.OppStored;
-        var counts = f.Rules.DefensesForSpecial > 0;
-        if (counts)
-        {
-            var n = Announcer.Blocks(f, r, side);
-            dl.AddText(p + new Vector2(0, y), Theme.TextDim.U32(), n == 1 ? "1 block" : $"{n} blocks");
-        }
-        if (stored > 0)
-        {
-            var text = stored == 1 ? T("Special ready", "Especial pronto") : T($"{stored} specials", $"{stored} especiais");
-            dl.AddText(p + new Vector2(Width - ImGui.CalcTextSize(text).X, y), Theme.Accent.U32(), text);
-        }
-        ImGui.Dummy(new Vector2(Width, y + line));
-        if (f.Rules.Use == SpecialUse.Toggle) SpecialButtons(s, side);
+        ImGui.Dummy(new Vector2(Width, y - 4 * S));
+        var rules = f.Rules;
+        if (rules.DefensesForSpecial > 0 || rules.HpBelow > 0 || rules.DefendingSpecialGives) Gauge(s, side);
         ImGui.Dummy(new Vector2(Width, 1 * S));
     }
 
-    /// <summary>Marca o especial deste lado: no último ataque, que já saiu, ou no próximo.</summary>
-    void SpecialButtons(Shown s, Side side)
+    /// <summary>
+    /// Medidor de limit break: um pedaço por block, cheio quando há especial guardado.
+    /// Nas regras em que se escolhe, a linha toda vira botão depois do roll: "25 foi especial?".
+    /// </summary>
+    void Gauge(Shown s, Side side)
     {
-        var gap = 6 * S;
-        var w = (Width - gap) / 2;
+        var (f, r) = (s.Fight!, s.Result);
+        var (stored, defs) = side == Side.Me ? (r.MyStored, r.MyDefenses) : (r.OppStored, r.OppDefenses);
         var last = s.Last[(int)side];
-        var next = s.Next[(int)side];
-        ImGui.PushID((int)side);
-        Mark(s, side, last, "last", last is { } l ? T($"Was special ({l.Roll})", $"Foi especial ({l.Roll})") : T("Was special", "Foi especial"), w,
-            T("The attack already rolled was a special", "O ataque que já saiu foi especial"), last == null ? T("No attack yet.", "Ainda não atacou.") : T("There was no special stored for that attack.", "Não havia especial guardado nesse ataque."));
-        ImGui.SameLine(0, gap);
-        Mark(s, side, next, "next", T("Will be special", "Vai ser especial"), w,
-            T("The next attack will be a special", "O próximo ataque vai ser especial"), T("No special stored.", "Nenhum especial guardado."));
-        ImGui.PopID();
-    }
+        var can = last is { Can: true };
+        var on = last is { On: true };
+        var line = ImGui.GetTextLineHeight();
+        var p = ImGui.GetCursorScreenPos();
+        var size = new Vector2(Width, line + 6 * S);
+        var dl = ImGui.GetWindowDrawList();
+        var mid = p.Y + size.Y / 2;
 
-    void Mark(Shown s, Side side, Specials.Target? target, string id, string label, float w, string what, string why)
-    {
-        var can = target is { Can: true };
-        var on = target is { On: true };
-        var tip = can ? $"{what} (+{s.Fight!.Rules.Bonus}). {(on ? T("Click to remove.", "Clique para tirar.") : T("Click to mark.", "Clique para marcar."))}" : why;
-        if (!Widgets.Button(id, null, label, on ? ButtonKind.Primary : ButtonKind.Secondary, w, tip, !can, height: ImGui.GetTextLineHeight() + 8 * S)) return;
-        Specials.Set(s.Fight!, target!.Value.Turn, side, !on);
+        var clicked = can && ImGui.InvisibleButton("##lb" + side, size);
+        var hovered = can && ImGui.IsItemHovered();
+        if (!can) ImGui.Dummy(size);
+
+        // pedaços: no máximo oito, senão uma barra só
+        var max = f.Rules.DefensesForSpecial;
+        var parts = max is > 1 and <= 8 ? max : 1;
+        var full = stored > 0;
+        var fill = full ? 1 : max > 0 ? (float)defs / max : 0;
+        var (total, gap, h) = (66 * S, 3 * S, 9 * S);
+        var w = (total - gap * (parts - 1)) / parts;
+        // cheio, brilha devagar
+        var glow = full ? Theme.Accent.Mix(Vector4.One, 0.18f + 0.18f * MathF.Sin((float)ImGui.GetTime() * 3)).Alpha(1) : Theme.Accent.Mix(Theme.Bg, 0.35f).Alpha(1);
+        for (var i = 0; i < parts; i++)
+        {
+            var a = new Vector2(p.X + i * (w + gap), mid - h / 2);
+            var part = Math.Clamp(fill * parts - i, 0, 1);
+            dl.AddRectFilled(a, a + new Vector2(w, h), Theme.Surface3.U32(), 2 * S);
+            if (part > 0) dl.AddRectFilled(a, a + new Vector2(w * part, h), glow.U32(), 2 * S);
+        }
+        var x = total + 9 * S;
+        if (max > 0)
+        {
+            var n = Announcer.Blocks(f, r, side);
+            dl.AddText(new Vector2(p.X + x, mid - line / 2), Theme.TextDim.U32(), n == 1 ? "1 block" : $"{n} blocks");
+        }
+
+        // à direita: o que dá para marcar, ou só o aviso de que está pronto
+        var text = on ? T($"{last!.Value.Roll} was special", $"{last.Value.Roll} foi especial")
+            : can ? T($"{last!.Value.Roll} was special?", $"{last.Value.Roll} foi especial?")
+            : stored > 1 ? T($"{stored} LB ready", $"{stored} LB prontos") : full ? T("LB ready", "LB pronto") : "";
+        if (text == "") return;
+        var tw = ImGui.CalcTextSize(text).X;
+        if (!can) { dl.AddText(new Vector2(p.X + Width - tw, mid - line / 2), Theme.Accent.U32(), text); return; }
+        var box = new Vector2(tw + 16 * S, size.Y);
+        var q = new Vector2(p.X + Width - box.X, p.Y);
+        if (on) dl.AddRectFilled(q, q + box, (hovered ? Theme.Accent.Mix(Vector4.One, 0.14f) : Theme.Accent).U32(), 5 * S);
+        else
+        {
+            if (hovered) dl.AddRectFilled(q, q + box, Theme.Accent.Alpha(0.18f).U32(), 5 * S);
+            dl.AddRect(q, q + box, Theme.Accent.Alpha(hovered ? 1 : 0.55f).U32(), 5 * S);
+        }
+        dl.AddText(q + new Vector2(8 * S, (size.Y - line) / 2), (on ? Theme.AccentText : Theme.Accent).U32(), text);
+        if (hovered) Widgets.Tooltip(on ? T("Click to remove the special from this attack.", "Clique para tirar o especial deste ataque.")
+            : T($"Click if the {last!.Value.Roll} was a special (+{f.Rules.Bonus}).", $"Clique se o {last.Value.Roll} foi especial (+{f.Rules.Bonus})."));
+        if (!clicked) return;
+        Specials.Set(f, last!.Value.Turn, side, !on);
         session.Store.Changed();
         s.Until = default;
     }

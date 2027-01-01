@@ -205,7 +205,8 @@ internal static class FightEditor
         // já resolvido: o que havia antes dele, ou ganho na primeira troca do turno; por vir: o que há agora
         var stored = x.Valid ? (mine ? before?.MyStored : before?.OppStored) > 0 || (attacker != r.First && (mine ? result.MyGained : result.OppGained) > 0)
             : !r.Ko && f.Bell == BellChoice.None && (mine ? r.MyStored : r.OppStored) > 0;
-        if (!on && !(toggle && stored)) return false;
+        // marcar é sempre depois do roll
+        if (!on && !(toggle && stored && t.Get(attacker, true) != null)) return false;
         var text = T($"Special +{f.Rules.Bonus}", $"Especial +{f.Rules.Bonus}");
         if (Widgets.PillSize(text).X > room) text = $"+{f.Rules.Bonus}";
         var size = Widgets.PillSize(text);

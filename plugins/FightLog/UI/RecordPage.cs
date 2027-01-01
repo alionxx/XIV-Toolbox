@@ -118,7 +118,7 @@ internal sealed class RecordPage(Session session)
         var r = Engine.Compute(f);
         Kit.Page("##live", $"{f.Me} x {f.Opponent}", $"{f.Rules.Name}: {RulesEditor.Summary(f.Rules)}", () =>
         {
-            Kit.Panel("##score", () => { DrawScore(f, r); DrawStatus(rec, r); DrawSpecials(f, r); DrawActions(rec, r); });
+            Kit.Panel("##score", () => { DrawScore(f, r); DrawStatus(rec, r); DrawSpecials(f, r, Store.Changed); DrawActions(rec, r); });
             Kit.Panel("##turns", () =>
             {
                 Kit.Heading(T("Turns", "Turnos"), T("Newest turn first. Click any roll to fix it.", "Turno mais novo primeiro. Clique em qualquer roll para corrigir."));
@@ -183,24 +183,19 @@ internal sealed class RecordPage(Session session)
         ImGui.PopStyleColor();
     }
 
-    /// <summary>Marca o especial no próximo ataque de cada um, antes do roll.</summary>
-    void DrawSpecials(Fight f, FightResult r)
+    /// <summary>Marca o especial no último ataque de cada um, depois do roll.</summary>
+    internal static void DrawSpecials(Fight f, FightResult r, Action changed)
     {
-        if (f.Rules.Use != SpecialUse.Toggle || r.Next is not { } next || r.First is not { } first) return;
-        void One(Side side, int stored, string label)
+        if (f.Rules.Use != SpecialUse.Toggle) return;
+        foreach (var side in new[] { Side.Me, Side.Opponent })
         {
-            // se o lado que ataca primeiro já atacou neste turno, o próximo ataque dele é no turno seguinte
-            var index = side == first && next.Attacker != first ? next.Turn + 1 : next.Turn;
-            var turn = index < f.Turns.Count ? f.Turns[index] : null;
-            var on = turn != null && (side == Side.Me ? turn.MySpecial : turn.OppSpecial);
-            if (stored == 0 && !on) return;
-            if (!Widgets.Toggle("sp" + side, label, ref on)) return;
-            while (f.Turns.Count <= index) f.Turns.Add(new Turn());
-            if (side == Side.Me) f.Turns[index].MySpecial = on; else f.Turns[index].OppSpecial = on;
-            Store.Changed();
+            if (Specials.Last(f, r, side) is not { Can: true } last) continue;
+            var on = last.On;
+            var name = Announcer.Name(f, side);
+            if (!Widgets.Toggle("sp" + side, T($"{name}'s {last.Roll} was a special (+{f.Rules.Bonus})", $"O {last.Roll} de {name} foi especial (+{f.Rules.Bonus})"), ref on)) continue;
+            Specials.Set(f, last.Turn, side, on);
+            changed();
         }
-        One(Side.Me, r.MyStored, T($"Use my special on my next attack (+{f.Rules.Bonus})", $"Usar meu especial no próximo ataque (+{f.Rules.Bonus})"));
-        One(Side.Opponent, r.OppStored, T($"{f.Opponent} uses a special on the next attack (+{f.Rules.Bonus})", $"{f.Opponent} usa especial no próximo ataque (+{f.Rules.Bonus})"));
     }
 
     void DrawActions(Recorder rec, FightResult r)

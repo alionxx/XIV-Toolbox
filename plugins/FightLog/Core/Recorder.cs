@@ -85,7 +85,13 @@ public sealed class Recorder(Fight fight)
         var attack = slot.IsAttack(e.Side);
         var old = turn.Get(e.Side, attack);
         turn.Set(e.Side, attack, e.Value);
-        Done(e, slot.Turn + 1, attack, () => turn.Set(e.Side, attack, old));
+        Done(e, slot.Turn + 1, attack, () =>
+        {
+            turn.Set(e.Side, attack, old);
+            if (!attack || old != null) return;
+            // o ataque deixou de existir: a marca de especial vai junto, senão passaria para o próximo roll
+            if (e.Side == Side.Me) turn.MySpecial = false; else turn.OppSpecial = false;
+        });
     }
 
     void PlaceInit(RollEvent e, ExtraRoll extra, bool force, bool tie)
