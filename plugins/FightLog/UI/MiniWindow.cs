@@ -13,6 +13,7 @@ public sealed class MiniWindow : Window
     {
         public Fight? Fight;
         public FightResult Result = new();
+        public List<string> Lines = new();
         public DateTime Until;
         public readonly Specials.Target?[] Last = new Specials.Target?[2];
         public readonly LimitGauge[] Lb = { new(), new() };
@@ -90,6 +91,7 @@ public sealed class MiniWindow : Window
             var text = AnnouncePage.Score(f, s.Result);
             var done = AnnouncePage.Copied == text;
             if (Widgets.Button("copy", null, done ? T("Copied", "Copiado") : T("Copy the score", "Copiar o placar"), done ? ButtonKind.Secondary : ButtonKind.Primary, Width)) AnnouncePage.Copy(text);
+            for (var i = 0; i < s.Lines.Count; i++) Phrase(i, s.Lines[i]);
         }
         ImGui.PopID();
     }
@@ -98,9 +100,28 @@ public sealed class MiniWindow : Window
     {
         s.Fight = f;
         s.Result = Engine.Compute(f);
+        s.Lines = Announcer.Lines(f, s.Result);
         s.Until = DateTime.UtcNow.AddSeconds(0.1);
         foreach (var side in new[] { Side.Me, Side.Opponent })
             s.Last[(int)side] = f.Rules.Use == SpecialUse.Toggle ? Specials.Last(f, s.Result, side) : null;
+    }
+
+    /// <summary>Uma frase do momento: clicar copia. Quebra a linha em vez de cortar.</summary>
+    static void Phrase(int i, string text)
+    {
+        var pad = new Vector2(10, 5) * S;
+        var icon = 24 * S;
+        var wrap = Width - pad.X - icon;
+        var size = new Vector2(Width, ImGui.CalcTextSize(text, false, wrap).Y + pad.Y * 2);
+        var p = ImGui.GetCursorScreenPos();
+        if (ImGui.InvisibleButton("##line" + i, size)) AnnouncePage.Copy(text);
+        var hovered = ImGui.IsItemHovered();
+        var done = AnnouncePage.Copied == text;
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRectFilled(p, p + size, (hovered ? Theme.Surface3 : Theme.Surface2).U32(), 6 * S);
+        dl.AddText(ImGui.GetFont(), ImGui.GetFontSize(), p + pad, Theme.Text.U32(), text, wrap);
+        Widgets.DrawIconCentered(dl, p + new Vector2(size.X - icon / 2, size.Y / 2), done ? FontAwesomeIcon.Check : FontAwesomeIcon.Copy, done ? Theme.Success : hovered ? Theme.Accent : Theme.TextMute);
+        if (hovered) Widgets.Tooltip(done ? T("Copied", "Copiado") : T("Click to copy", "Clique para copiar"));
     }
 
     void Header(Recorder rec, bool announcing, bool first)
