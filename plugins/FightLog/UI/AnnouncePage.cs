@@ -16,7 +16,8 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
     readonly (string Name, uint World)[] pick = { ("", 0), ("", 0) };
     Rules? rules;
     bool showRules, showText;
-    string copied = "";
+    /// <summary>Último texto copiado, aqui ou na janelinha.</summary>
+    internal static string Copied { get; private set; } = "";
 
     public void Draw()
     {
@@ -45,7 +46,7 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         if (!Widgets.Button("go", null, T("Start announcing", "Começar a narrar"), ButtonKind.Primary, MathF.Min(320 * S, Kit.Avail), problem, problem != null, height: 48 * S)) return;
         Store.Announce(new Fight { Rules = rules, Me = a, MyWorld = pick[0].World, Opponent = b, OpponentWorld = pick[1].World });
         pick[0] = pick[1] = ("", 0);
-        (rules, showRules, copied) = (null, false, "");
+        (rules, showRules, Copied) = (null, false, "");
     });
 
     void Fighter(int n) => Kit.Row(T($"Fighter {n + 1}", $"Lutador {n + 1}"), T("Full name, or just the first name.", "Nome completo, ou só o primeiro nome."), () =>
@@ -74,6 +75,7 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
             {
                 RecordPage.DrawScore(f, r);
                 Status(rec, r);
+                RecordPage.DrawSpecials(f, r, Store.Changed);
                 Actions(rec, f, r);
             });
             Kit.Panel("##shout", () => Shouts(f, r));
@@ -112,6 +114,8 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         var undo = T("Undo last roll", "Desfazer último roll");
         Kit.SameLineIf(Widgets.ButtonWidth(null, undo));
         if (Widgets.Button("undo", null, undo, disabled: !rec.CanUndo) && rec.UndoLast() != null) Store.Changed();
+
+        RecordPage.MiniButton(session);
 
         // lutei eu: dá para guardar no meu histórico, do meu lado
         var mine = Mine(f);
@@ -156,8 +160,8 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         var blocks = Announcer.Fill(Cfg.ShoutBlocks, f, r);
 
         // o placar inteiro em um shout só
-        var all = $"{hp} | {blocks}";
-        var fresh = copied != all;
+        var all = Score(f, r);
+        var fresh = Copied != all;
         if (Widgets.Button("all", null, fresh ? T("Copy the score", "Copiar o placar") : T("Copied", "Copiado"), fresh ? ButtonKind.Primary : ButtonKind.Secondary, MathF.Min(320 * S, Kit.Avail), height: 44 * S)) Copy(all);
         Kit.Wrap(Shout(all), Theme.TextDim);
         Kit.Gap(4);
@@ -185,10 +189,13 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
 
     static string Shout(string text) => Cfg.ShoutChannel == "" ? text : $"{Cfg.ShoutChannel} {text}";
 
-    void Copy(string text)
+    /// <summary>O placar inteiro: HP, blocks e round.</summary>
+    internal static string Score(Fight f, FightResult r) => $"{Announcer.Fill(Cfg.ShoutHp, f, r)} | {Announcer.Fill(Cfg.ShoutBlocks, f, r)}";
+
+    internal static void Copy(string text)
     {
         ImGui.SetClipboardText(Shout(text));
-        copied = text;
+        Copied = text;
     }
 
     /// <summary>Uma frase: a linha inteira copia.</summary>
@@ -198,7 +205,7 @@ internal sealed class AnnouncePage(Session session, Action<Fight> saved)
         var size = new Vector2(Kit.Avail, ImGui.GetFrameHeight());
         if (ImGui.InvisibleButton("##" + id, size)) Copy(text);
         var hovered = ImGui.IsItemHovered();
-        var done = copied == text;
+        var done = Copied == text;
         var dl = ImGui.GetWindowDrawList();
         dl.AddRectFilled(p, p + size, (hovered ? Theme.Surface3 : Theme.Surface2).U32(), 6 * S);
         var tag = done ? T("Copied", "Copiado") : T("Copy", "Copiar");

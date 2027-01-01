@@ -66,6 +66,7 @@ internal sealed class SettingsPage
                 Flag("rnd", T("Read /random", "Ler /random"), Cfg.ReadRandom, v => Cfg.ReadRandom = v);
                 Flag("dice", T("Read /dice in party, linkshell and other channels", "Ler /dice em party, linkshell e outros canais"), Cfg.ReadDice, v => Cfg.ReadDice = v);
                 Flag("say", T("Tell me in chat when there is a KO", "Avisar no chat quando houver KO"), Cfg.Announce, v => Cfg.Announce = v, T("Only you see it.", "Só você vê."));
+                Flag("mini", T("Open the small HP window when a fight starts", "Abrir a janelinha de HP quando uma luta começar"), Cfg.MiniWindow, v => Cfg.MiniWindow = v);
             });
             Kit.Panel("##look", () =>
             {
@@ -120,6 +121,7 @@ internal sealed class SettingsPage
                              ("/fightlog start", T("records against your target with the last rules", "grava contra o seu alvo com as últimas regras")),
                              ("/fightlog pause", T("pauses or resumes", "pausa ou continua")),
                              ("/fightlog undo", T("removes the last roll", "desfaz o último roll")),
+                             ("/fightlog mini", T("opens or closes the small HP window", "abre ou fecha a janelinha de HP")),
                          }) Kit.Row(cmd, null, () => { ImGui.AlignTextToFramePadding(); Widgets.Muted(what); });
             });
         });

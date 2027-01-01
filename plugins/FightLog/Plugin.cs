@@ -26,6 +26,7 @@ public sealed class Plugin : IDalamudPlugin
 
     readonly WindowSystem ws = new("FightLog");
     readonly FightStore store;
+    readonly Session session;
     readonly RollCapture capture;
     readonly MainWindow win;
 
@@ -38,18 +39,19 @@ public sealed class Plugin : IDalamudPlugin
         Fonts = new Fonts(Cfg.UiScale);
 
         store = new FightStore(PluginInterface.GetPluginConfigDirectory());
-        var session = new Session(store);
+        session = new Session(store);
         win = new MainWindow(session);
         capture = new RollCapture(session.OnRoll);
         ws.AddWindow(win);
+        ws.AddWindow(new MiniWindow(session));
         PluginInterface.UiBuilder.Draw += ws.Draw;
         PluginInterface.UiBuilder.OpenMainUi += win.OpenMain;
         PluginInterface.UiBuilder.OpenConfigUi += win.OpenSettings;
         Fw.Update += OnUpdate;
         Cmd.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = T("opens the window | start = records against your target with the last rules | pause = pauses or resumes | undo = removes the last roll",
-                            "abre a janela | start = grava contra o seu alvo com as últimas regras | pause = pausa ou continua | undo = desfaz o último roll"),
+            HelpMessage = T("opens the window | start = records against your target with the last rules | pause = pauses or resumes | undo = removes the last roll | mini = opens or closes the small HP window",
+                            "abre a janela | start = grava contra o seu alvo com as últimas regras | pause = pausa ou continua | undo = desfaz o último roll | mini = abre ou fecha a janelinha de HP"),
         });
     }
 
@@ -75,6 +77,10 @@ public sealed class Plugin : IDalamudPlugin
             case "undo":
                 if (store.Recorder?.UndoLast() is { } e) { store.RollAdded(); Say(T($"Removed the {e.Value}.", $"Roll {e.Value} desfeito.")); }
                 else Say(T("Nothing to undo.", "Nada para desfazer."));
+                break;
+            case "mini":
+                if (store.Recorder == null && store.Announcing == null) Say(T("No fight is going on.", "Nenhuma luta em andamento."));
+                else session.ToggleMini?.Invoke();
                 break;
             default: win.Toggle(); break;
         }
